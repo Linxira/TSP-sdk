@@ -1426,7 +1426,7 @@ pub struct MenuItem {
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub danger:   Option<bool>,
 	/// Left out of the menu; a hidden `copy` in `actions.menu` leaves out
-	/// Tern's Copy.
+	/// The host's Copy.
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub hidden:   Option<bool>,
 	/// A submenu (the row itself sends nothing).
@@ -1483,7 +1483,7 @@ impl MenuItem {
 	}
 
 	/// Leaves it out of the menu (`MenuItem::new("copy", "").hidden(true)`
-	/// in `actions.menu` leaves out Tern's Copy).
+	/// in `actions.menu` leaves out the host's Copy).
 	pub const fn hidden(mut self, hidden: bool) -> Self {
 		self.hidden = Some(hidden);
 		self

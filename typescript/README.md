@@ -1,8 +1,8 @@
-# @stencil-hq/tern
+# @linxiraos/tsp
 
-TypeScript SDK for the Tern Surface Protocol (TSP): a program running in a
-terminal pane describes its UI as a tree of nodes, and Tern lays it out,
-draws and animates it natively. Outside Tern the same program falls back to
+TypeScript SDK for the Terminal Surface Protocol (TSP): a program running in a
+terminal pane describes its UI as a tree of nodes, and the host lays it out,
+draws and animates it natively. Outside a TSP host the same program falls back to
 plain text.
 
 ESM, zero runtime dependencies. Runs from source under Bun, and from `dist/`
@@ -11,7 +11,7 @@ under Node 22 or newer.
 ## Install
 
 ```sh
-bun add @stencil-hq/tern
+bun add @linxiraos/tsp
 ```
 
 ## TSX
@@ -22,13 +22,13 @@ Point the JSX runtime at the package in `tsconfig.json`:
 {
    "compilerOptions": {
       "jsx": "react-jsx",
-      "jsxImportSource": "@stencil-hq/tern"
+      "jsxImportSource": "@linxiraos/tsp"
    }
 }
 ```
 
 Lowercase elements are TSP kinds with typed props (`<card>`, `<md>`,
-`<table>`, …, every kind but Tern's own `block`), plus every common prop
+`<table>`, …, every kind but the host's own `block`), plus every common prop
 (`key`, `role`, `tone`, `hidden`, `actions`, `min`, `max`, …). String
 children become the `text` of text kinds; `<span s="accent">` inside
 `<text>` builds styled spans. `el` nodes come from the `html` namespace:
@@ -84,8 +84,8 @@ Controls and panels:
 
 ## Design rules
 
-Views built from kinds and tones look like Tern's own; the full guide is
-[Designing views](https://docs.stencil.so/tern/guides/design.html).
+Views built from kinds and tones look like the host's own; the full guide is
+Designing views.
 
 - Open apps with `font: 'sans'`; machine strings (versions, paths, numbers)
   go in `mono` columns or `mono`/`code`/`path` span tokens.
@@ -115,7 +115,7 @@ Views built from kinds and tones look like Tern's own; the full guide is
 ## Quick start
 
 ```tsx
-import { connect } from '@stencil-hq/tern';
+import { connect } from '@linxiraos/tsp';
 
 const session = await connect({ app: 'deploy' });
 if (session) {
@@ -152,7 +152,7 @@ Each layer is usable without the ones above it.
 | Wire | `wire.ts` | Constants (`KINDS`, `TEXT_KINDS`, features, limits), typed messages both ways, `encodeMessage`/`encodeJson` (chunking at the APC limit), `encodeBlob`, `decodeEvent`/`decodeReply` |
 | Input | `input.ts`, `keys.ts` | `InputParser` splits replies, events and DA1 answers out of the pty input; `KeyDecoder` turns key bytes into `Key`s (legacy xterm, kitty `CSI u`, bracketed paste) |
 | Nodes | `nodes.ts`, `props.ts`, `ui.ts`, `jsx-runtime.ts` | `Node`, `span()`, typed props by kind, `ui.<kind>(props, …children)`, `html.<tag>`, untyped `node(kind, props, children)`, TSX |
-| Reconcile | `reconcile.ts` | `View.from(view)` and `view.ops(next, surface)`: Tern's plugin diff with ids derived from keys and positions |
+| Reconcile | `reconcile.ts` | `View.from(view)` and `view.ops(next, surface)`: the host's plugin diff with ids derived from keys and positions |
 | Session | `session.ts`, `surface.ts` | `connect`, raw mode, modes, surfaces, credit flow control, blobs, input loop, recording, clean exit |
 | Helpers | `print.ts`, `ask.ts`, `plain.ts` | `print`, `ask`, `plain` |
 
@@ -163,7 +163,7 @@ Each layer is usable without the ones above it.
 - a node, a list of nodes or a fragment: the whole view, shown as `main`'s
   children under a `col` region root;
 - `{ main?, dock?, layer? }`: a node given for a region is that region's
-  root itself (Tern ignores a region root's own kind and props, so make it a
+  root itself (the host ignores a region root's own kind and props, so make it a
   container such as `<col>`); a list given for a region is wrapped in a `col`.
 
 A child's id is `<parent id>.<key>`, its `key` prop or else its index; two
@@ -187,11 +187,11 @@ restores the tty after the 50 ms drain if output fails. Raw-mode ownership
 and exit/SIGINT/SIGTERM/SIGHUP cleanup are armed before the handshake; a
 second session cannot acquire the same input.
 
-`open({closable: true})` tells Tern closing the pane loses nothing: while the
+`open({closable: true})` tells the host closing the pane loses nothing: while the
 surface is open, the pane closes without the "a program is running" prompt.
 
 `open({chat: true})` opens a chat session: `main` is its transcript, `dock` its
-composer; Tern draws it in the user's chat style and treats the pane as an agent.
+composer; the host draws it in the user's chat style and treats the pane as an agent.
 
 `open({id, adopt: true})` reuses this session's last-sent view (without dock
 or layer) and frame sequence for a closed surface. For an unknown id, the
@@ -254,7 +254,7 @@ With Ctrl, Alt or Meta held a key has no `text` (`Ctrl+C` is
 
 - `print(view, { css?, font?, fallback? })`: a static view kept in the scrollback
   (a `flow` surface with `listen: false`, one frame, closed with `keep`).
-  Outside Tern, or when stdout isn't a tty, it writes `plain(view)` or
+  Outside a TSP host, or when stdout isn't a tty, it writes `plain(view)` or
   `fallback`.
 - `ask(view, { css?, font?, submit? = 'submit' })`: shows a form and resolves to
   `{ type: 'answer', id, act, values }` on the first `submit` action, `null`
@@ -274,13 +274,13 @@ With Ctrl, Alt or Meta held a key has no `text` (`Ctrl+C` is
 | --- | --- |
 | `TERN_TSP=0` | Never speak TSP |
 | `TERN_TSP_RECORD=<file>` | Append every message, both ways, as JSONL (`surface-play` replays it) |
-| `TMUX`, `TMUX_PANE` | Inside tmux: probe only when Tern draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
+| `TMUX`, `TMUX_PANE` | Inside tmux: probe only when the host draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
 | `STY`, `ZELLIJ` | Inside screen or zellij, don't probe |
 
 ## Examples
 
 The `ask` example reads the selected size only from the submit action's form
-values, without tracking radio changes. Outside Tern it asks on the command line.
+values, without tracking radio changes. Outside a TSP host it asks on the command line.
 
 ```sh
 bun examples/table.tsx      # print: the directory as a table

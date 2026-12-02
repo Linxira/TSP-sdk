@@ -301,7 +301,7 @@ function withActions(props: Record<string, Json>, handlers: Handlers): void {
 /** Kinds whose string and span children become `text` or `spans`. */
 const SPAN_TEXT: Readonly<Record<string, true>> = { text: true, shimmer: true, seg: true };
 
-/** The props of each kind that take a node, drawn by Tern in place of a body child. */
+/** The props of each kind that take a node, drawn by the host in place of a body child. */
 const SLOTS: Readonly<Record<string, readonly string[]>> = {
    card: ['head', 'end'],
    section: ['head'],

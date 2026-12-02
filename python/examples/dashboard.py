@@ -8,7 +8,7 @@ numbers update every second.
 Keys: ↑/↓ or j/k move, Tab/⇧Tab (or [ and ]) switch views, a approves the
 selected release, Enter opens (or confirms a strip), r refreshes, Esc backs
 out one layer, q quits.
-Outside Tern it prints the dashboard as plain text."""
+Outside a TSP host it prints the dashboard as plain text."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-import tern_sdk
-from tern_sdk import ActionEvent, ActivateEvent, Key, SelectEvent, ui
+import tsp_sdk
+from tsp_sdk import ActionEvent, ActivateEvent, Key, SelectEvent, ui
 
 
 @dataclass
@@ -438,7 +438,7 @@ def incident_detail(state: State, i: Incident) -> ui.Node:
         ),
         ui.row(
             ui.text([ui.span("Open for", "muted")]),
-            # A live timer: Tern counts it up between renders.
+            # A live timer: the host counts it up between renders.
             ui.elapsed((time.monotonic() - i.started) * 1000),
             gap="sm",
             align="center",
@@ -706,16 +706,16 @@ def view(state: State) -> dict[str, list[ui.Node]]:
 
 
 def plain_view(state: State) -> list[ui.Node]:
-    """Outside Tern the page stacks: plain text has no room for side by side."""
+    """Outside a TSP host the page stacks: plain text has no room for side by side."""
     return [head(state), stats(state), nav(state), table(state), detail(state)]
 
 
 def main() -> None:
     state = seed()
     rng = random.Random()
-    session = tern_sdk.connect(app="dashboard")
+    session = tsp_sdk.connect(app="dashboard")
     if session is None:
-        print(tern_sdk.plain(plain_view(state)))
+        print(tsp_sdk.plain(plain_view(state)))
         return
     with session, session.open(mode="screen", title="Deployments", font="sans") as surface:
         surface.render(view(state))

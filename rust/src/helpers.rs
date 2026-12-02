@@ -45,7 +45,7 @@ impl PrintOptions {
 
 /// Shows `view` as static output that stays in the scrollback.
 ///
-/// In Tern it is a `flow` surface opened with `listen:false`, its sheet, one
+/// In the host it is a `flow` surface opened with `listen:false`, its sheet, one
 /// frame, then `x` with `keep`. Without TSP (or when stdout isn't a tty) it
 /// writes the plain rendering, or `fallback`, to stdout.
 ///
@@ -54,18 +54,18 @@ impl PrintOptions {
 ///
 /// # Example
 /// ```no_run
-/// use tern_sdk::{PrintOptions, ui, ui::View};
+/// use tsp_sdk::{PrintOptions, ui, ui::View};
 ///
 /// let view: View = View::new().main([ui::badge("deployed").tone("success")]);
-/// tern_sdk::print(view, PrintOptions::new())?;
-/// tern_sdk::print(
+/// tsp_sdk::print(view, PrintOptions::new())?;
+/// tsp_sdk::print(
 /// 	ui::card()
 /// 		.head("cargo test")
 /// 		.status(ui::Status::Done)
 /// 		.child(ui::md("All **42** tests pass.")),
 /// 	PrintOptions::new(),
 /// )?;
-/// # Ok::<(), tern_sdk::Error>(())
+/// # Ok::<(), tsp_sdk::Error>(())
 /// ```
 pub fn print(view: impl Into<View>, options: PrintOptions) -> Result<(), Error> {
 	let view = view.into();
@@ -170,7 +170,7 @@ pub enum Answer {
 ///
 /// # Example
 /// ```no_run
-/// use tern_sdk::{
+/// use tsp_sdk::{
 /// 	Answer, AskOptions,
 /// 	ui::{Actions, View, html},
 /// };
@@ -182,12 +182,12 @@ pub enum Answer {
 /// 			.child(html::span("Notify me")),
 /// 	)
 /// 	.child(html::button("OK").actions(Actions::new().click("submit")))]);
-/// match tern_sdk::ask(view, AskOptions::new())? {
+/// match tsp_sdk::ask(view, AskOptions::new())? {
 /// 	Answer::Submitted(s) => println!("{:?}", s.values),
 /// 	Answer::Cancelled => println!("cancelled"),
 /// 	Answer::Unsupported => println!("no TSP"),
 /// }
-/// # Ok::<(), tern_sdk::Error>(())
+/// # Ok::<(), tsp_sdk::Error>(())
 /// ```
 pub fn ask<M>(view: impl Into<View<M>>, options: AskOptions) -> Result<Answer, Error> {
 	ask_with(view, options, |_| None)

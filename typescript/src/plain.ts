@@ -1,6 +1,6 @@
 /**
  * The plain-text fallback renderer: a view as readable text without
- * escapes, for output outside Tern. It is not a copy of Tern's layout.
+ * escapes, for output outside a TSP host. It is not a copy of the host's layout.
  */
 import { View, type Renderable, type Tree } from './reconcile.js';
 import { isJsonObject, type Json, type JsonObject } from './wire.js';
@@ -214,7 +214,7 @@ function cellText(value: Json | undefined): string {
    return value['dot'] === undefined ? text : `● ${text}`;
 }
 
-/** The plain text of spans, `[n]` after each cited run (numbered as Tern numbers a text's sources). */
+/** The plain text of spans, `[n]` after each cited run (numbered as the host numbers a text's sources). */
 function citedText(value: Json | undefined): string {
    if (!Array.isArray(value)) return spansText(value);
    const cites = (part: Json): JsonObject[] => {

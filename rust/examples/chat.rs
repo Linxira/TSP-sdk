@@ -1,8 +1,8 @@
 //! An `inline` surface: a transcript in `main`, an `editor` in `dock` that
-//! the program edits from keys. Enter sends, Escape quits. Outside Tern it
+//! the program edits from keys. Enter sends, Escape quits. Outside a TSP host it
 //! chats line by line on stdin and stdout.
 
-use tern_sdk::{
+use tsp_sdk::{
 	Input, Options, Session, SurfaceOptions, nodes,
 	ui::{self, Side, Tone, View},
 	wire::feature,
@@ -11,7 +11,7 @@ use tern_sdk::{
 /// What the editor's handlers report.
 #[derive(Clone, Debug)]
 enum Msg {
-	/// Tern submits text into the composer (`send`).
+	/// The host submits text into the composer (`send`).
 	Send(String),
 	/// A click asked for the keys.
 	Focus,
@@ -125,7 +125,7 @@ mod tests {
 	}
 }
 
-fn main() -> Result<(), tern_sdk::Error> {
+fn main() -> Result<(), tsp_sdk::Error> {
 	let Some(mut session) = Session::connect(Options::new().feature(feature::SEND))? else {
 		return plain();
 	};
@@ -177,8 +177,8 @@ fn main() -> Result<(), tern_sdk::Error> {
 	Ok(())
 }
 
-/// Chats line by line on stdin and stdout, outside Tern.
-fn plain() -> Result<(), tern_sdk::Error> {
+/// Chats line by line on stdin and stdout, outside a TSP host.
+fn plain() -> Result<(), tsp_sdk::Error> {
 	use std::io::{BufRead, Write};
 
 	let mut chat = Chat::default();

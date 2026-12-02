@@ -3,7 +3,7 @@
  * program edits from keys. Enter sends, Escape quits.
  */
 import { createInterface } from 'node:readline';
-import { connect, type Key } from '@stencil-hq/tern';
+import { connect, type Key } from '@linxiraos/tsp';
 import { editDraft } from './chat-draft.js';
 
 interface Message {

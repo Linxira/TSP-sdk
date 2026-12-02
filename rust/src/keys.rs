@@ -1,5 +1,5 @@
 //! Layer 2b: the key decoder. It turns key bytes (what the input parser
-//! passes through) into keys named as in Tern's plugin API: legacy xterm
+//! passes through) into keys named as in the host's plugin API: legacy xterm
 //! input, kitty `CSI <code>[;<mods>] u` keys and bracketed paste.
 
 use std::fmt;
@@ -41,7 +41,7 @@ impl Key {
 	///
 	/// # Example
 	/// ```
-	/// use tern_sdk::keys::Key;
+	/// use tsp_sdk::keys::Key;
 	///
 	/// let key = Key { ctrl: true, ..Key::named("c") };
 	/// assert!(key.is("ctrl+c"));
@@ -111,7 +111,7 @@ enum Step {
 ///
 /// # Example
 /// ```
-/// use tern_sdk::keys::Decoder;
+/// use tsp_sdk::keys::Decoder;
 ///
 /// let mut keys = Decoder::new();
 /// let got = keys.feed(b"\x1b[1;5C");
@@ -161,7 +161,7 @@ impl Decoder {
 				if let Some(end) = rest.array_windows().position(|w| w == b"\x1b[201~") {
 					paste.extend_from_slice(&rest[..end]);
 					at += end + 6;
-					let text = String::from_utf8_lossy_owned(self.paste.take().unwrap_or_default());
+					let text = String::from_utf8_lossy(&self.paste.take().unwrap_or_default()).into_owned();
 					out.push(Key { text: Some(text), ..Key::named("paste") });
 					continue;
 				}

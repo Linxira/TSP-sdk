@@ -1,5 +1,5 @@
 //! Layer 3: nodes. Typed builders for every kind (except `block`, which is
-//! Tern's own), every documented prop, the common props, styled spans and
+//! The host's own), every documented prop, the common props, styled spans and
 //! handlers that map events to the program's messages.
 //!
 //! Every builder converts into [`Node`]; containers take children with
@@ -8,7 +8,7 @@
 //!
 //! # Example
 //! ```
-//! use tern_sdk::ui::{self, CardStatus, View};
+//! use tsp_sdk::ui::{self, CardStatus, View};
 //!
 //! #[derive(Clone)]
 //! enum Msg {
@@ -49,7 +49,7 @@ pub type CardStatus = Status;
 ///
 /// # Example
 /// ```
-/// use tern_sdk::{spans, ui};
+/// use tsp_sdk::{spans, ui};
 ///
 /// let label = spans!["Waiting for ", ui::span("CI").style("strong")];
 /// assert_eq!(label.len(), 2);
@@ -65,7 +65,7 @@ macro_rules! spans {
 ///
 /// # Example
 /// ```
-/// use tern_sdk::{nodes, ui, ui::View};
+/// use tsp_sdk::{nodes, ui, ui::View};
 ///
 /// let view: View = View::new().main(nodes![ui::md("# Hi"), ui::rule(), ui::badge("new")]);
 /// assert_eq!(view.regions()[0].unwrap().child_nodes().len(), 3);
@@ -861,7 +861,7 @@ pub fn tree<M>() -> Tree<M> {
 }
 
 common_kind!(
-	/// `json`: a JSON value Tern draws as a foldable tree.
+	/// `json`: a JSON value the host draws as a foldable tree.
 	Json
 );
 
@@ -873,7 +873,7 @@ impl<M> Json<M> {
 	}
 }
 
-/// A JSON value Tern draws natively as an interactive tree. Check the hello
+/// A JSON value the host draws natively as an interactive tree. Check the hello
 /// reply's `kinds` for `json` and fall back to [`tree`] otherwise.
 pub fn json<M>(value: impl Into<serde_json::Value>) -> Json<M> {
 	let mut node: Json<M> = new("json");
@@ -941,7 +941,7 @@ impl<M> Image<M> {
 	props! {
 		/// A blob id.
 		blob(String) = "blob";
-		/// An image Tern ships (`"omp"`).
+		/// An image the host ships (`"omp"`).
 		builtin(String) = "builtin";
 		/// The accessible name.
 		alt(String) = "alt";
@@ -960,7 +960,7 @@ pub fn image<M>() -> Image<M> {
 }
 
 common_kind!(
-	/// `media`: a file Tern loads by path and shows in its media viewer.
+	/// `media`: a file the host loads by path and shows in its media viewer.
 	Media
 );
 
@@ -974,7 +974,7 @@ impl<M> Media<M> {
 }
 
 /// A file at `path` (absolute, or relative to the pane's working directory) in
-/// Tern's media viewer.
+/// The host's media viewer.
 pub fn media<M>(path: impl Into<String>) -> Media<M> {
 	let mut node = new::<M, Media<M>>("media");
 	node.0.set("path", &path.into());
@@ -1220,7 +1220,7 @@ pub fn shimmer<M>(text: impl Into<Text>) -> Shimmer<M> {
 }
 
 common_kind!(
-	/// `elapsed`: a live timer Tern clocks.
+	/// `elapsed`: a live timer the host clocks.
 	Elapsed
 );
 
@@ -1454,7 +1454,7 @@ impl<M> Editor<M> {
 		readonly(bool) = "readonly";
 		/// Accepts an atomic `send`.
 		sendable(bool) = "sendable";
-		/// Input cannot be read yet: Tern keeps what is typed until this clears.
+		/// Input cannot be read yet: the host keeps what is typed until this clears.
 		typeahead(bool) = "typeahead";
 		/// Cap the height at this many lines.
 		max_lines(u32) = "maxLines";
@@ -1499,7 +1499,7 @@ impl<M> Input<M> {
 		readonly(bool) = "readonly";
 		/// Accepts an atomic `send`.
 		sendable(bool) = "sendable";
-		/// Input cannot be read yet: Tern keeps what is typed until this clears.
+		/// Input cannot be read yet: the host keeps what is typed until this clears.
 		typeahead(bool) = "typeahead";
 		/// The look (default `field` with any addon, else `well`).
 		variant(InputVariant) = "variant";

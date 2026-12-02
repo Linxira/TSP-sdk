@@ -1,5 +1,5 @@
 /**
- * The TSX runtime (`jsxImportSource: '@stencil-hq/tern'`). Lowercase
+ * The TSX runtime (`jsxImportSource: '@linxiraos/tsp'`). Lowercase
  * intrinsic elements are TSP kinds with typed props; `<span>` builds a
  * styled span inside text kinds; `html.*` components build `el` nodes.
  */

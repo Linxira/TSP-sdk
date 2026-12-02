@@ -1,4 +1,4 @@
-import type { Key } from '@stencil-hq/tern';
+import type { Key } from '@linxiraos/tsp';
 
 /** The editor's text and UTF-16 caret offset. */
 export interface Draft {

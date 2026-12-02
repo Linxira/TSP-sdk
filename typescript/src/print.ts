@@ -10,14 +10,14 @@ export interface PrintOptions extends ConnectOptions {
    readonly css?: string;
    /** The view's base face (`open`'s `font`). */
    readonly font?: SurfaceFont;
-   /** The text written outside Tern instead of the plain rendering. */
+   /** The text written outside a TSP host instead of the plain rendering. */
    readonly fallback?: string;
 }
 
 /**
  * Shows a static view that stays in the scrollback: a `flow` surface opened
  * with `listen: false`, its sheet, one frame, closed with `keep`. Outside
- * Tern (or when stdout is not a tty) it writes the plain-text rendering, or
+ * The host (or when stdout is not a tty) it writes the plain-text rendering, or
  * `fallback`.
  */
 export async function print(view: Renderable, options: PrintOptions = {}): Promise<void> {

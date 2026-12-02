@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from tern_sdk import ui
-from tern_sdk.reconcile import View
-from tern_sdk.ui._node import route
-from tern_sdk.wire import decode_event
+from tsp_sdk import ui
+from tsp_sdk.reconcile import View
+from tsp_sdk.ui._node import route
+from tsp_sdk.wire import decode_event
 
 
 def noop(_: object) -> None:

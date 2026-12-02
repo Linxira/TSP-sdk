@@ -1,8 +1,8 @@
-# tern-sdk (Rust)
+# tsp-sdk (Rust)
 
-Talk to Tern over the Tern Surface Protocol from any Rust program running in
-a terminal pane: describe the UI as a tree of nodes, and Tern lays it out,
-draws and animates it natively. Outside Tern the same program prints plain
+Talk to the host over the Terminal Surface Protocol from any Rust program running in
+a terminal pane: describe the UI as a tree of nodes, and the host lays it out,
+draws and animates it natively. Outside a TSP host the same program prints plain
 text.
 
 Synchronous, no async runtime: `serde`, `serde_json`, `sha2`, `base64`,
@@ -11,10 +11,10 @@ Synchronous, no async runtime: `serde`, `serde_json`, `sha2`, `base64`,
 ## Install
 
 ```sh
-cargo add tern-sdk
+cargo add tsp-sdk
 ```
 
-The library is `tern_sdk`.
+The library is `tsp_sdk`.
 
 The wire, input, node and reconcile layers build on desktop (macOS, Linux,
 Windows), iOS and `wasm32-unknown-unknown`. The process tty (`term::Tty`,
@@ -22,20 +22,20 @@ tty detection, `Session::connect`, `print` and `ask`) is available only on
 Unix and Windows; these APIs are target-gated rather than stubbed on wasm.
 `term::Terminal` and the session's custom-transport API remain available.
 
-Tern's plugin worker uses `tern_sdk::reconcile` directly.
+The host's plugin worker uses `tsp_sdk::reconcile` directly.
 
 ## Quick start
 
 ```rust
-use tern_sdk::{PrintOptions, ui, ui::View};
+use tsp_sdk::{PrintOptions, ui, ui::View};
 
-fn main() -> Result<(), tern_sdk::Error> {
+fn main() -> Result<(), tsp_sdk::Error> {
 	let view: View = View::new().main([ui::card()
 		.head("Deploy")
 		.status(ui::Status::Done)
 		.child(ui::kv().item("service", "api-gateway").item("region", "eu-west-1"))]);
 	// A native card that stays in the scrollback; plain text anywhere else.
-	tern_sdk::print(view, PrintOptions::new())
+	tsp_sdk::print(view, PrintOptions::new())
 }
 ```
 
@@ -43,14 +43,14 @@ An interactive program connects a session, opens a surface, renders views
 and reads input:
 
 ```rust
-use tern_sdk::{Font, Input, Options, Session, SurfaceOptions, ui};
+use tsp_sdk::{Font, Input, Options, Session, SurfaceOptions, ui};
 
 #[derive(Clone)]
 enum Msg {
 	Deploy,
 }
 
-fn main() -> Result<(), tern_sdk::Error> {
+fn main() -> Result<(), tsp_sdk::Error> {
 	let Some(mut session) = Session::<Msg>::connect(Options::new())? else {
 		return Ok(()); // no TSP here: use your own output
 	};
@@ -76,8 +76,8 @@ fn main() -> Result<(), tern_sdk::Error> {
 
 ## Design rules
 
-Build from kinds and props, not CSS: the kinds already carry Tern's look.
-The design guide, [Designing views](https://docs.stencil.so/tern/guides/design.html), has the
+Build from kinds and props, not CSS: the kinds already carry the host's look.
+The design guide, Designing views, has the
 rules, recipes and a review checklist. In short:
 
 - Open apps with `SurfaceOptions::font(Font::Sans)`; mark machine strings with
@@ -115,18 +115,18 @@ rules, recipes and a review checklist. In short:
 
 | Layer | Module | What |
 | --- | --- | --- |
-| 1. Wire | `tern_sdk::wire` | Constants (`VERSION`, `APC_LIMIT`, `CREDITS`, `kind::*`, `feature::*`), the messages (`Query`, `Open`, `Frame` with every `Op`, `Blob`, `Palette`, `Sheet`, `Close`), the encoder (`encode`, `chunks`, `Encoder`) and the decoded `Reply` and `Event` (typed variants plus `Unknown`; `raw()` is the JSON object as received) |
-| 2. Input | `tern_sdk::input`, `tern_sdk::keys` | `input::Parser` splits replies, events and DA1 answers out of the pty's input and passes everything else through; `keys::Decoder` turns key bytes into `Key`s (`key.is("ctrl+c")`) |
-| 3. Nodes | `tern_sdk::ui`, `tern_sdk::ui::html` | A builder per kind (`ui::card()`, `ui::table()`, `ui::editor()`, …) with typed props, the common props, `Text` as a string or `spans![…]`, typed enumerations with an `Other` escape hatch, `el` builders per tag (`html::form()`, `html::radio(name, value)`, …), and `.prop(name, value)` / `ui::node(kind)` for anything untyped |
-| 4. Reconcile | `tern_sdk::reconcile` | `Doc` (a view with derived ids) and `doc.ops(&next, surface)`, Tern's plugin algorithm |
-| 5. Session | `tern_sdk::Session` | Detection and handshake, raw mode, bracketed paste and kitty keys, surfaces, credits, blobs, routing, recording, close |
-| 6. Helpers | `tern_sdk::{print, ask, plain}` | Static output, one question, the plain-text fallback |
+| 1. Wire | `tsp_sdk::wire` | Constants (`VERSION`, `APC_LIMIT`, `CREDITS`, `kind::*`, `feature::*`), the messages (`Query`, `Open`, `Frame` with every `Op`, `Blob`, `Palette`, `Sheet`, `Close`), the encoder (`encode`, `chunks`, `Encoder`) and the decoded `Reply` and `Event` (typed variants plus `Unknown`; `raw()` is the JSON object as received) |
+| 2. Input | `tsp_sdk::input`, `tsp_sdk::keys` | `input::Parser` splits replies, events and DA1 answers out of the pty's input and passes everything else through; `keys::Decoder` turns key bytes into `Key`s (`key.is("ctrl+c")`) |
+| 3. Nodes | `tsp_sdk::ui`, `tsp_sdk::ui::html` | A builder per kind (`ui::card()`, `ui::table()`, `ui::editor()`, …) with typed props, the common props, `Text` as a string or `spans![…]`, typed enumerations with an `Other` escape hatch, `el` builders per tag (`html::form()`, `html::radio(name, value)`, …), and `.prop(name, value)` / `ui::node(kind)` for anything untyped |
+| 4. Reconcile | `tsp_sdk::reconcile` | `Doc` (a view with derived ids) and `doc.ops(&next, surface)`, the host's plugin algorithm |
+| 5. Session | `tsp_sdk::Session` | Detection and handshake, raw mode, bracketed paste and kitty keys, surfaces, credits, blobs, routing, recording, close |
+| 6. Helpers | `tsp_sdk::{print, ask, plain}` | Static output, one question, the plain-text fallback |
 
 ### Views and regions
 
 A `View` has three regions, `main`, `dock` and `layer`. A node given for a
 region is the region root itself; a list (an array, a `Vec` or `nodes![…]`)
-is wrapped in a `col` root. Tern draws a region's children into an element of
+is wrapped in a `col` root. The host draws a region's children into an element of
 its own and ignores the root's kind and props (but `role`), so a root should
 be a container. A bare node or list converts into a view as `main`'s
 children, so `session.render(sf, node)` and `session.render(sf, [a, b])`
@@ -195,10 +195,10 @@ SIGINT and SIGQUIT also restore the tty before the process dies.
 `SurfaceOptions::default()` listens and keeps its surface. Adopting an id
 closed by this session resumes its last sent `main` and frame sequence;
 `dock` and `layer` start empty. An unknown adopted id first deletes `main`.
-`.closable(true)` tells Tern closing the pane loses nothing: while that
+`.closable(true)` tells the host closing the pane loses nothing: while that
 surface is open, the pane closes without the "a program is running" prompt.
 `.chat(true)` opens a chat session: `main` is its transcript, `dock` its
-composer; Tern draws it in the user's chat style and treats the pane as an agent.
+composer; the host draws it in the user's chat style and treats the pane as an agent.
 Frame writes commit the sent view, sequence and queued operations only on
 success; an ack-triggered write error reaches `next`/`pump` for handling.
 Close still attempts `x`, mode reset, and tty restoration after a write error.
@@ -238,10 +238,10 @@ type annotations. `ask_with` remains generic over handler messages; a submit
 handler runs before the submission is returned. For example:
 
 ```rust
-tern_sdk::print(
-	tern_sdk::ui::card().head("cargo test").status(tern_sdk::ui::Status::Done)
-		.child(tern_sdk::ui::md("All **42** tests pass.")),
-	tern_sdk::PrintOptions::new(),
+tsp_sdk::print(
+	tsp_sdk::ui::card().head("cargo test").status(tsp_sdk::ui::Status::Done)
+		.child(tsp_sdk::ui::md("All **42** tests pass.")),
+	tsp_sdk::PrintOptions::new(),
 )?;
 ```
 
@@ -259,20 +259,20 @@ across cards, sections, overlays, tools and agents.
 | --- | --- |
 | `TERN_TSP=0` | Never speak TSP |
 | `TERN_TSP_RECORD=<file>` | Append every message, both ways, as JSONL |
-| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when Tern draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
+| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when the host draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
 | `STY`, `ZELLIJ` | Inside screen or zellij: no TSP |
 
 ## Examples
 
 The `ask` example reads the selected size only from the submit action's form
-values, without tracking radio changes. Outside Tern it asks on the command line.
+values, without tracking radio changes. Outside a TSP host it asks on the command line.
 
 ```sh
-cargo run -p tern-sdk --example table     # print: the current directory
-cargo run -p tern-sdk --example ask       # ask: "Which size?"
-cargo run -p tern-sdk --example progress  # a flow surface with a running card
-cargo run -p tern-sdk --example chat      # an inline surface with a composer
-cargo run -p tern-sdk --example dashboard # a sans screen page: head row, stats, tabs, table + detail
+cargo run -p tsp-sdk --example table     # print: the current directory
+cargo run -p tsp-sdk --example ask       # ask: "Which size?"
+cargo run -p tsp-sdk --example progress  # a flow surface with a running card
+cargo run -p tsp-sdk --example chat      # an inline surface with a composer
+cargo run -p tsp-sdk --example dashboard # a sans screen page: head row, stats, tabs, table + detail
 ```
 
 ## Tests

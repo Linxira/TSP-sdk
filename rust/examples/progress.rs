@@ -1,10 +1,10 @@
 //! A `flow` surface: a running card with a spinner and an elapsed timer,
 //! log lines streamed into it, a progress bar, then done. Ctrl+C cancels.
-//! Outside Tern the log prints as plain lines.
+//! Outside a TSP host the log prints as plain lines.
 
 use std::time::{Duration, Instant};
 
-use tern_sdk::{
+use tsp_sdk::{
 	Input, Options, Session, SurfaceOptions, nodes,
 	ui::{self, Bound, Extent, Status, View},
 };
@@ -14,7 +14,7 @@ const STEPS: [&str; 8] = [
 	"Resolving dependencies",
 	"Fetching 214 crates",
 	"Compiling serde v1.0.228",
-	"Compiling tern-sdk v0.1.0",
+	"Compiling tsp-sdk v0.1.0",
 	"Linking target/debug/demo",
 	"Running 42 tests",
 	"Packaging demo-0.1.0.tar.gz",
@@ -86,7 +86,7 @@ fn view(build: &Build) -> View {
 }
 
 /// Waits `time` while handling input: whether Ctrl+C asked to stop.
-fn wait(session: &mut Session, time: Duration) -> Result<bool, tern_sdk::Error> {
+fn wait(session: &mut Session, time: Duration) -> Result<bool, tsp_sdk::Error> {
 	let until = Instant::now() + time;
 	loop {
 		let left = until.saturating_duration_since(Instant::now());
@@ -98,7 +98,7 @@ fn wait(session: &mut Session, time: Duration) -> Result<bool, tern_sdk::Error> 
 	}
 }
 
-fn main() -> Result<(), tern_sdk::Error> {
+fn main() -> Result<(), tsp_sdk::Error> {
 	let Some(mut session) = Session::connect(Options::new())? else {
 		for (i, step) in STEPS.iter().enumerate() {
 			println!("[{}/{}] {step}", i + 1, STEPS.len());

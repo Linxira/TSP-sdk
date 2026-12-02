@@ -9,7 +9,7 @@
  * Keys: ↑/↓ or j/k move, Tab/⇧Tab (or [/]) switch views, Enter runs the
  * selected row's primary action (or confirms), a approves or acknowledges,
  * s restarts, x rolls back, r refreshes, Esc backs out of a confirm,
- * Esc/q quit. Outside Tern it prints the page as plain text.
+ * Esc/q quit. Outside a TSP host it prints the page as plain text.
  */
 import {
    connect,
@@ -23,7 +23,7 @@ import {
    type TableCol,
    type TableRow,
    type Tone,
-} from '@stencil-hq/tern';
+} from '@linxiraos/tsp';
 
 type Health = 'healthy' | 'degraded' | 'awaiting' | 'failed';
 type DeployStatus = 'awaiting' | 'shipped' | 'failed' | 'rolled-back';

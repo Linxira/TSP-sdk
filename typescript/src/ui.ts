@@ -116,7 +116,7 @@ function builder<K extends BuildKind>(kind: K): Builder<K> {
    return (...args: unknown[]) => build(kind, null, args);
 }
 
-/** Builders for every kind but Tern's own `block`. */
+/** Builders for every kind but the host's own `block`. */
 export const ui: { readonly [K in BuildKind]: Builder<K> } = {
    col: builder('col'),
    row: builder('row'),

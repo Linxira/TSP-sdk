@@ -1,12 +1,12 @@
 """An `inline` surface: a transcript in `main` and an `editor` in `dock` that
 the program edits from keys. Enter sends, Escape quits.
 
-Outside Tern it is a line prompt that echoes what you send."""
+Outside a TSP host it is a line prompt that echoes what you send."""
 
 from __future__ import annotations
 
-import tern_sdk
-from tern_sdk import FocusEvent, Key, ui
+import tsp_sdk
+from tsp_sdk import FocusEvent, Key, ui
 
 
 class Draft:
@@ -78,7 +78,7 @@ def plain_chat() -> None:
 
 
 def main() -> None:
-    session = tern_sdk.connect(app="chat")
+    session = tsp_sdk.connect(app="chat")
     if session is None:
         plain_chat()
         return

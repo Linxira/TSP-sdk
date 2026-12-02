@@ -1,20 +1,20 @@
 """A `flow` surface: a running card with a spinner and an elapsed timer, log
 lines streamed into it, a progress bar, then done. Ctrl+C cancels.
 
-Outside Tern the same steps print as plain lines."""
+Outside a TSP host the same steps print as plain lines."""
 
 from __future__ import annotations
 
 import time
 
-import tern_sdk
-from tern_sdk import Key, ui
+import tsp_sdk
+from tsp_sdk import Key, ui
 
 STEPS = (
     "resolving dependencies",
     "fetching 12 crates",
-    "compiling stencil-css",
-    "compiling stencil-term",
+    "compiling tsp-css",
+    "compiling tsp-term",
     "compiling tern",
     "linking",
     "writing target/release/tern",
@@ -51,7 +51,7 @@ def plain_run() -> None:
 
 
 def main() -> None:
-    session = tern_sdk.connect(app="progress")
+    session = tsp_sdk.connect(app="progress")
     if session is None:
         plain_run()
         return

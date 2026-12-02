@@ -71,7 +71,7 @@ enum Scan {
 ///
 /// # Example
 /// ```
-/// use tern_sdk::input::{Item, Parser};
+/// use tsp_sdk::input::{Item, Parser};
 ///
 /// let mut parser = Parser::new();
 /// let items = parser.feed(b"x\x1b_tsp;e;{\"ev\":\"ack\",\"sf\":\"s1\",\"s\":3}\x1b\\y");

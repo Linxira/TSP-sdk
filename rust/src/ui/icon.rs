@@ -1,12 +1,12 @@
-//! Icon names: the icons Tern ships ([`Icon`]) apart from the app icons
-//! (`app-vim`, `app-python`, …), which follow Tern's catalog of programs.
+//! Icon names: the icons the host ships ([`Icon`]) apart from the app icons
+//! (`app-vim`, `app-python`, …), which follow the host's catalog of programs.
 //! Those, names newer than the SDK and aliases go through [`Icon::Other`]:
 //! `Icon::from("app-vim")`.
 
 use super::types::string_enum;
 
 string_enum!(
-	/// A named icon from Tern's icon set.
+	/// A named icon from the host's icon set.
 	Icon {
 		/// `logo`.
 		Logo = "logo",

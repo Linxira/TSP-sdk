@@ -13,12 +13,12 @@
       "exactOptionalPropertyTypes": true,
       "resolveJsonModule": true,
       "jsx": "react-jsx",
-      "jsxImportSource": "@stencil-hq/tern",
+      "jsxImportSource": "@linxiraos/tsp",
       "types": ["node", "bun"],
       "paths": {
-         "@stencil-hq/tern": ["./src/index.ts"],
-         "@stencil-hq/tern/jsx-runtime": ["./src/jsx-runtime.ts"],
-         "@stencil-hq/tern/jsx-dev-runtime": ["./src/jsx-dev-runtime.ts"]
+         "@linxiraos/tsp": ["./src/index.ts"],
+         "@linxiraos/tsp/jsx-runtime": ["./src/jsx-runtime.ts"],
+         "@linxiraos/tsp/jsx-dev-runtime": ["./src/jsx-dev-runtime.ts"]
       }
    },
    "include": ["src", "test", "examples"]

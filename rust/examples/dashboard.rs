@@ -9,11 +9,11 @@
 //! j/k move, Enter opens, a runs the selected row's action, r refreshes; in
 //! the confirm strip Enter confirms and Esc backs out; otherwise Esc or q
 //! quits.
-//! Outside Tern it prints the dashboard as plain text.
+//! Outside a TSP host it prints the dashboard as plain text.
 
 use std::time::{Duration, Instant};
 
-use tern_sdk::{
+use tsp_sdk::{
 	Font, Input, Options, Session, SurfaceOptions, nodes, spans,
 	ui::{
 		self, BadgeSpec, Bound, Column, Extent, MeterCell, Node, SparkCell, StatItem, TableRow, Text,
@@ -1118,7 +1118,7 @@ fn confirm(risk: &Risk) -> ui::Card<Msg> {
 		.child(ui::text(risk.then).key("t"))
 }
 
-fn main() -> Result<(), tern_sdk::Error> {
+fn main() -> Result<(), tsp_sdk::Error> {
 	let mut dash = Dash::new();
 	let Some(mut session) = Session::connect(Options::new().app("dashboard"))? else {
 		print!("{}", dash.view(true).plain(100));

@@ -11,7 +11,7 @@ export const PROTOCOL_VERSION = 1;
 export const DEFAULT_APC = 65536;
 /** How many frames may be unacknowledged unless the `hello` reply says otherwise. */
 export const DEFAULT_CREDITS = 2;
-/** The largest blob Tern takes, in decoded bytes. */
+/** The largest blob the host takes, in decoded bytes. */
 export const MAX_BLOB = 16 * 1024 * 1024;
 
 /** Every node kind of the TSP v1 vocabulary, in vocabulary order. */
@@ -197,7 +197,7 @@ export interface HelloQuery {
    readonly features?: readonly string[];
 }
 
-/** The `blobs` query (`q`): which of these blobs Tern still holds. */
+/** The `blobs` query (`q`): which of these blobs the host still holds. */
 export interface BlobsQuery {
    readonly q: 'blobs';
    readonly ids: readonly string[];
@@ -219,7 +219,7 @@ export interface OpenMessage {
    readonly adopt?: boolean;
    readonly closable?: boolean;
    readonly chat?: boolean;
-   /** The base face of the surface's regions; Tern's default is `"mono"`. */
+   /** The base face of the surface's regions; the host's default is `"mono"`. */
    readonly font?: SurfaceFont;
 }
 
@@ -294,7 +294,7 @@ export function leadsWithParameter(bytes: Uint8Array, at: number): boolean {
    return bytes[i] === 0x3b;
 }
 
-/** Where the chunk of `body` starting at `start` ends, as Tern's `chunk_end`. */
+/** Where the chunk of `body` starting at `start` ends, as the host's `chunk_end`. */
 function chunkEnd(body: Uint8Array, start: number, limit: number): number {
    const target = start + Math.max(1, limit);
    if (target >= body.length) return body.length;
@@ -305,7 +305,7 @@ function chunkEnd(body: Uint8Array, start: number, limit: number): number {
    return body.length;
 }
 
-/** Splits a body into chunk bodies Tern's parser reads back whole (Tern's `tsp_chunks`). */
+/** Splits a body into chunk bodies the host's parser reads back whole (the host's `tsp_chunks`). */
 export function chunks(body: Uint8Array, limit: number): Uint8Array[] {
    const out: Uint8Array[] = [];
    let start = 0;
@@ -366,7 +366,7 @@ export function encodeJson(message: OutMessage, options: EncodeOptions = {}): Ui
 
 /** A blob ready to send: its id and the framed `b` message. */
 export interface EncodedBlob {
-   /** The lowercase hex SHA-256 of the bytes; not sent, Tern hashes them itself. */
+   /** The lowercase hex SHA-256 of the bytes; not sent, the host hashes them itself. */
    readonly id: string;
    /** The parameters of the message (`mime` when given). */
    readonly params: readonly Param[];
@@ -414,7 +414,7 @@ export interface HelloReply {
    readonly raw: JsonObject;
 }
 
-/** The `blobs` reply: the asked ids Tern holds, in asking order. */
+/** The `blobs` reply: the asked ids the host holds, in asking order. */
 export interface BlobsReply {
    readonly r: 'blobs';
    readonly have: readonly string[];
@@ -664,7 +664,7 @@ export interface ErrorEvent {
    readonly raw: JsonObject;
 }
 
-/** Tern dropped these nodes or surfaces. */
+/** The host dropped these nodes or surfaces. */
 export interface GoneEvent {
    readonly ev: 'gone';
    readonly sf?: string;
@@ -948,7 +948,7 @@ export function decodeReply(raw: JsonObject): Reply {
    }
 }
 
-/** One TSP message split into verb, parameters and body (Tern's `split`). */
+/** One TSP message split into verb, parameters and body (the host's `split`). */
 export interface SplitMessage {
    readonly verb: string;
    readonly params: readonly Param[];

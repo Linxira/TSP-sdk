@@ -1,6 +1,6 @@
 /**
  * The reconcile layer: views diffed into frame ops with derived ids, matching
- * tern-sdk's reconciler used by Tern's plugin worker and pinned by the shared corpus.
+ * tsp-sdk's reconciler used by the host's plugin worker and pinned by the shared corpus.
  */
 import { flatten, FragmentNode, Node, Span, type Children } from './nodes.js';
 import { isTextKind, type Json, type JsonObject, type Op, type WireNode } from './wire.js';

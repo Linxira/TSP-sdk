@@ -113,7 +113,7 @@ const TMUX_TIMEOUT_MS = 500;
 const ownedInputs = new WeakSet<TermInput>();
 
 /**
- * A connection to Tern over the pane's tty. Read keys and unhandled events
+ * A connection to the host over the pane's tty. Read keys and unhandled events
  * with `for await (const input of session)`; node handlers run before
  * anything is yielded. `await using session = await connect(…)` closes it.
  */
@@ -151,7 +151,7 @@ export class Session implements AsyncIterable<SessionInput>, AsyncDisposable {
    #listener = (chunk: Uint8Array | string): void => this.#onData(chunk);
 
    /**
-    * Use `connect`, which detects Tern and shakes hands first. In the tmux
+    * Use `connect`, which detects the host and shakes hands first. In the tmux
     * pane `tmuxPane` (`TMUX_PANE`), `hello` goes out without DA1 and the
     * pane's `allow-set-title` is off until the session closes.
     */
@@ -303,7 +303,7 @@ export class Session implements AsyncIterable<SessionInput>, AsyncDisposable {
       return id;
    }
 
-   /** Asks which of these blobs Tern still holds. */
+   /** Asks which of these blobs the host still holds. */
    blobs(ids: readonly string[]): Promise<string[]> {
       if (this.#closed) return Promise.resolve([]);
       const { promise, resolve } = Promise.withResolvers<string[]>();
@@ -633,9 +633,9 @@ function runTmux(args: readonly string[]): Promise<string | null> {
 }
 
 /**
- * Connects to Tern: the session, or `null` when TSP isn't available
+ * Connects to the host: the session, or `null` when TSP isn't available
  * (`TERN_TSP=0`, not a tty, inside screen/zellij, inside tmux whose session
- * Tern doesn't draw, or no reply before DA1 or the timeout). Inside tmux it
+ * The host doesn't draw, or no reply before DA1 or the timeout). Inside tmux it
  * sends `hello` without DA1 (tmux answers DA1 itself) and turns the pane's
  * `allow-set-title` off until the session closes.
  */
@@ -645,7 +645,7 @@ export async function connect(options: ConnectOptions = {}): Promise<Session | n
    const input = options.input ?? process.stdin;
    const output = options.output ?? process.stdout;
    if (!input.isTTY || !output.isTTY) return null;
-   // Inside tmux, probe only while Tern draws the session: it sets `@tern-tsp` then.
+   // Inside tmux, probe only while the host draws the session: it sets `@tern-tsp` then.
    const tmuxPane = env['TMUX'] ? env['TMUX_PANE'] : undefined;
    if (env['TMUX']) {
       if (!tmuxPane) return null;

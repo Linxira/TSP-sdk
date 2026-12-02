@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from tern_sdk import wire
-from tern_sdk.input import DA1, InputParser
+from tsp_sdk import wire
+from tsp_sdk.input import DA1, InputParser
 
 
 def test_absent_fields_are_omitted_and_null_kept_where_it_means_something() -> None:
@@ -120,7 +120,7 @@ def test_split_keeps_body_with_semicolons_and_equals() -> None:
 
 
 def test_parser_drops_an_oversized_message_and_recovers(monkeypatch: pytest.MonkeyPatch) -> None:
-    import tern_sdk.input as input_mod
+    import tsp_sdk.input as input_mod
 
     monkeypatch.setattr(input_mod, "MAX_MESSAGE", 64)
     parser = InputParser()

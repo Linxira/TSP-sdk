@@ -10,13 +10,13 @@ from pathlib import Path
 import pytest
 from conftest import Term
 
-from tern_sdk import session as session_mod
-from tern_sdk import ui
-from tern_sdk import wire
-from tern_sdk.keys import Key
-from tern_sdk.reconcile import ReconcileError
-from tern_sdk.session import Session
-from tern_sdk.wire import ActionEvent, GoneEvent, ResizeEvent, ThemeEvent
+from tsp_sdk import session as session_mod
+from tsp_sdk import ui
+from tsp_sdk import wire
+from tsp_sdk.keys import Key
+from tsp_sdk.reconcile import ReconcileError
+from tsp_sdk.session import Session
+from tsp_sdk.wire import ActionEvent, GoneEvent, ResizeEvent, ThemeEvent
 
 
 def frames(term: Term) -> list[dict[str, object]]:

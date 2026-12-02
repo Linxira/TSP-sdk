@@ -1,8 +1,8 @@
-# tern-sdk (Python)
+# tsp-sdk (Python)
 
-The Python SDK for the [Tern Surface Protocol](https://docs.stencil.so/tern/protocol/index.html):
+The Python SDK for the Terminal Surface Protocol:
 a program running in a terminal pane describes its UI as a tree of nodes and
-Tern draws it natively. Outside Tern the same program falls back to plain
+The host draws it natively. Outside a TSP host the same program falls back to plain
 text.
 
 Python 3.11 or newer, standard library only.
@@ -10,19 +10,19 @@ Python 3.11 or newer, standard library only.
 ## Install
 
 ```sh
-uv add tern-sdk
+uv add tsp-sdk
 ```
 
-The distribution is `tern-sdk`; the import is `tern_sdk`.
+The distribution is `tsp-sdk`; the import is `tsp_sdk`.
 
 ## Quick start
 
 ```python
-import tern_sdk
-from tern_sdk import ui
+import tsp_sdk
+from tsp_sdk import ui
 
-# Static output that stays in the scrollback (plain text outside Tern).
-tern_sdk.show(ui.card(ui.md("All **42** tests pass."), head="cargo test", status="done"))
+# Static output that stays in the scrollback (plain text outside a TSP host).
+tsp_sdk.show(ui.card(ui.md("All **42** tests pass."), head="cargo test", status="done"))
 
 # One question, its answer returned.
 sizes = (("s", "Small"), ("m", "Medium"), ("l", "Large"))
@@ -42,16 +42,16 @@ form = ui.html.form(
     key="ask",
 )
 try:
-    answer = tern_sdk.ask(form, font="sans")
+    answer = tsp_sdk.ask(form, font="sans")
     print(answer.values.get("size") if answer else "cancelled")
-except tern_sdk.Unsupported:
+except tsp_sdk.Unsupported:
     size = input("Which size? [s/m/l] ")
 ```
 
 A live app (`font="sans"`: people's text in the UI face, machine strings stay mono):
 
 ```python
-session = tern_sdk.connect(app="build")
+session = tsp_sdk.connect(app="build")
 if session is None:
     print("building...")            # no TSP: plain output
 else:
@@ -65,7 +65,7 @@ else:
 ## Design rules
 
 Build views from kinds and props, not CSS; the full guide is
-[Designing views](https://docs.stencil.so/tern/guides/design.html).
+Designing views.
 
 - Apps open with `font="sans"`; mono is for machine strings (`mono`, `code`,
   `num`, `path` span tokens, `mono` table columns).
@@ -94,13 +94,13 @@ Each layer is usable without the ones above it.
 
 | Module | What it provides |
 | --- | --- |
-| `tern_sdk.wire` | Constants (`VERSION`, `APC_LIMIT`, `CREDITS`, `KINDS`, `TEXT_KINDS`, features), program -> terminal messages (`hello`, `blobs_query`, `open_surface`, `frame`, `blob`, `stylesheet`, `close_surface`, `Ops.*` for the twelve frame ops), the encoder (`encode`, `chunks`, `ChunkIds`) and typed replies and events (`decode_reply`, `decode_event`; every one keeps its `raw` object) |
-| `tern_sdk.input` | `InputParser`: feed pty input, get key bytes, `Reply`, `Event` and `DA1` items; `flush()` releases undecided prefixes |
-| `tern_sdk.keys` | `KeyDecoder`: key bytes to `Key(name, text, ctrl, alt, shift, meta)`, legacy xterm, kitty `CSI u` and bracketed paste |
-| `tern_sdk.ui` | Builders for every kind but `block`, `span`, `el` builders per tag under `ui.html`, and `node(kind, props, children)` |
-| `tern_sdk.reconcile` | `View.build(view)` and `View.ops(next, surface)`: Tern's own diff with derived ids |
-| `tern_sdk.session` | `connect`, `start`, `Session`, `Surface`, `Capabilities` |
-| `tern_sdk.helpers` | `show`, `ask`, `plain` (also at the top level) |
+| `tsp_sdk.wire` | Constants (`VERSION`, `APC_LIMIT`, `CREDITS`, `KINDS`, `TEXT_KINDS`, features), program -> terminal messages (`hello`, `blobs_query`, `open_surface`, `frame`, `blob`, `stylesheet`, `close_surface`, `Ops.*` for the twelve frame ops), the encoder (`encode`, `chunks`, `ChunkIds`) and typed replies and events (`decode_reply`, `decode_event`; every one keeps its `raw` object) |
+| `tsp_sdk.input` | `InputParser`: feed pty input, get key bytes, `Reply`, `Event` and `DA1` items; `flush()` releases undecided prefixes |
+| `tsp_sdk.keys` | `KeyDecoder`: key bytes to `Key(name, text, ctrl, alt, shift, meta)`, legacy xterm, kitty `CSI u` and bracketed paste |
+| `tsp_sdk.ui` | Builders for every kind but `block`, `span`, `el` builders per tag under `ui.html`, and `node(kind, props, children)` |
+| `tsp_sdk.reconcile` | `View.build(view)` and `View.ops(next, surface)`: the host's own diff with derived ids |
+| `tsp_sdk.session` | `connect`, `start`, `Session`, `Surface`, `Capabilities` |
+| `tsp_sdk.helpers` | `show`, `ask`, `plain` (also at the top level) |
 
 ### Nodes
 
@@ -180,7 +180,7 @@ render those meters too.
 ### Controls, navigation and conversation kinds
 
 Check the hello reply's `kinds` (`session.caps.kinds`) before using these
-with an older Tern.
+with an older the host.
 
 - Controls: `ui.select(options, *, value, variant, label, search, query, open, active, ...)`,
   `ui.switch(label, *, on, variant, hint, labels)`, `ui.slider(value, *, min, max, step, unit, format, ticks)`
@@ -229,14 +229,14 @@ arrives as `item="3"`.
   or binary streams without the environment checks (tests drive it over
   `os.pipe()`).
 - `session.open(id=None, *, mode="inline", title=None, role=None, listen=True, adopt=None, keep=True, closable=False, chat=False, font=None)`
-  opens a surface (`s1`, `s2`, ...). `closable=True` tells Tern closing the
+  opens a surface (`s1`, `s2`, ...). `closable=True` tells the host closing the
   pane loses nothing, so it closes without the "a program is running" prompt.
   `chat=True` makes it a chat session (`main` the transcript, `dock` its
   composer), drawn in the user's chat style, its pane an agent.
   `font="sans"` draws the surface in the UI face (default: the terminal's mono).
 - `surface.render(view)` or `surface.render(main=..., dock=..., layer=...)`
   sends only the difference. A node given for a region is that region's
-  root, whose own kind and props Tern doesn't draw (only its children); a
+  root, whose own kind and props the host doesn't draw (only its children); a
   list region is wrapped in a `col`; a bare node or list passed as the whole
   view becomes `main`'s children. Also `stylesheet(name, css)`,
   `focus`, `reveal`, `scroll`, `settle`, `suspend`, `resume`, raw
@@ -261,7 +261,7 @@ arrives as `item="3"`.
   decoder flush drops incomplete sequences except a lone Escape; neither
   parser flushes a paste in progress.
 - `session.blob(data, mime)` sends a blob once and returns its id;
-  `session.blobs(ids)` asks which Tern holds.
+  `session.blobs(ids)` asks which the host holds.
 - `session.close()` closes open surfaces, undoes bracketed paste and the
   kitty flag, drains input for 50 ms and restores the tty. It also runs from
   the `with` block, at process exit (`atexit`) and on SIGINT / SIGTERM / SIGHUP
@@ -281,7 +281,7 @@ arrives as `item="3"`.
 - `ask(view, *, css=None, submit="submit", font=None, session=None) -> Answer | None`:
   returns the first `action` whose `act` is `submit` as
   `Answer(id, act, values)`, or `None` on Escape, Ctrl+C or Ctrl+D. Without
-  TSP it raises `tern_sdk.Unsupported`.
+  TSP it raises `tsp_sdk.Unsupported`.
 - `plain(view, cols=80) -> str`: readable plain text without escapes. It
   prints a `row`'s children on one line, so build fallback-friendly views
   (a `col` of cards) or pass `fallback` to `show`.
@@ -292,13 +292,13 @@ arrives as `item="3"`.
 | --- | --- |
 | `TERN_TSP=0` | Never speak TSP |
 | `TERN_TSP_RECORD=<file>` | Append every TSP message as JSONL (`surface-play` replays it) |
-| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when Tern draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
+| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when the host draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
 | `STY`, `ZELLIJ` | Inside screen or zellij: no TSP |
 
 ## Examples
 
 The `ask` example reads the selected size only from the submit action's form
-values, without tracking radio changes. Outside Tern it asks on the command line.
+values, without tracking radio changes. Outside a TSP host it asks on the command line.
 
 ```sh
 uv run examples/table.py      # the current directory as a table

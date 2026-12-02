@@ -4,7 +4,7 @@
 //!
 //! Every message is one APC string, `ESC _ tsp;<verb>[;k=v]*;<body> ESC \`.
 //! A body over the negotiated `apc` limit is cut by [`chunks`] exactly as
-//! Tern's own `tsp_chunks` cuts it, and each piece is sent with `c=<id>`
+//! The host's own `tsp_chunks` cuts it, and each piece is sent with `c=<id>`
 //! (and `m=1` on all but the last).
 
 use std::fmt;
@@ -24,7 +24,7 @@ pub const APC_LIMIT: usize = 65_536;
 /// How many frames may be unacknowledged unless the `hello` reply says
 /// otherwise.
 pub const CREDITS: u32 = 2;
-/// The largest blob Tern takes, in decoded bytes.
+/// The largest blob the host takes, in decoded bytes.
 pub const MAX_BLOB: usize = 16 << 20;
 
 /// Node kinds, as the `k` of a node and the `kinds` of the `hello` reply.
@@ -63,7 +63,7 @@ pub mod kind {
 	pub const TABLE: &str = "table";
 	/// A disclosure tree.
 	pub const TREE: &str = "tree";
-	/// A JSON value Tern draws as a foldable tree.
+	/// A JSON value the host draws as a foldable tree.
 	pub const JSON: &str = "json";
 	/// A pill chip.
 	pub const BADGE: &str = "badge";
@@ -73,7 +73,7 @@ pub mod kind {
 	pub const ICON: &str = "icon";
 	/// An image from a blob.
 	pub const IMAGE: &str = "image";
-	/// A file Tern loads by path and shows in its media viewer.
+	/// A file the host loads by path and shows in its media viewer.
 	pub const MEDIA: &str = "media";
 	/// A live web page by address, in an inline web view.
 	pub const WEB: &str = "web";
@@ -121,7 +121,7 @@ pub mod kind {
 	pub const AGENT: &str = "agent";
 	/// A todo list.
 	pub const CHECKLIST: &str = "checklist";
-	/// A shell command's output (Tern's own).
+	/// A shell command's output (the host's own).
 	pub const BLOCK: &str = "block";
 	/// A settings page.
 	pub const PREFS: &str = "prefs";
@@ -343,7 +343,7 @@ pub enum Query {
 		/// Program features (`edit`, `undo`, `send`).
 		features: Vec<String>,
 	},
-	/// `{"q":"blobs","ids":[…]}`: which blobs Tern still holds.
+	/// `{"q":"blobs","ids":[…]}`: which blobs the host still holds.
 	Blobs {
 		/// Blob ids (lowercase SHA-256 hex).
 		ids: Vec<String>,
@@ -399,7 +399,7 @@ pub struct Open {
 	/// `true` reopens a closed inline surface with this id.
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub adopt:    Option<bool>,
-	/// `true`: closing the pane loses nothing, so Tern closes it without
+	/// `true`: closing the pane loses nothing, so the host closes it without
 	/// asking.
 	#[serde(skip_serializing_if = "Option::is_none")]
 	pub closable: Option<bool>,
@@ -659,7 +659,7 @@ pub struct Close {
 }
 
 /// A `b` message: binary data with an optional MIME type. Its id is the
-/// program's own reference to it and is not sent; Tern hashes the bytes.
+/// program's own reference to it and is not sent; the host hashes the bytes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Blob {
 	/// The lowercase hex SHA-256 of `data`, for references (not sent).
@@ -782,7 +782,7 @@ fn chunk_end(body: &[u8], start: usize, limit: usize) -> usize {
 		.unwrap_or(body.len())
 }
 
-/// Splits a body into chunk bodies exactly as Tern's `tsp_chunks` does.
+/// Splits a body into chunk bodies exactly as the host's `tsp_chunks` does.
 ///
 /// Each piece is at most `limit` bytes, cut where a cut is safe: on a UTF-8
 /// boundary, and never where the next piece would lead with a
@@ -820,7 +820,7 @@ fn push_apc(out: &mut Vec<u8>, verb: &str, params: &[(&str, &str)], body: &[u8])
 ///
 /// # Example
 /// ```
-/// let out = tern_sdk::wire::encode("o", &[], br#"{"id":"s1"}"#, 65536, "1");
+/// let out = tsp_sdk::wire::encode("o", &[], br#"{"id":"s1"}"#, 65536, "1");
 /// assert_eq!(out, b"\x1b_tsp;o;{\"id\":\"s1\"}\x1b\\");
 /// ```
 pub fn encode(
@@ -983,7 +983,7 @@ const fn default_credits() -> u32 {
 	CREDITS
 }
 
-/// The `blobs` reply: which of the asked blobs Tern holds.
+/// The `blobs` reply: which of the asked blobs the host holds.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 pub struct BlobsReply {
 	/// The ids held, in the order asked.
@@ -1320,7 +1320,7 @@ event_struct!(
 		text: String,
 		/// The caret afterwards.
 		cursor: usize,
-		/// The length of the text Tern saw.
+		/// The length of the text the host saw.
 		len: usize,
 	}
 );
@@ -1366,7 +1366,7 @@ event_struct!(
 );
 
 event_struct!(
-	/// `gone`: nodes or a surface Tern dropped.
+	/// `gone`: nodes or a surface the host dropped.
 	Gone {
 		/// The surface.
 		sf: Option<String>,

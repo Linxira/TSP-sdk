@@ -1,10 +1,10 @@
-//! `ask`: the "Which size?" form from the protocol book. In Tern a click on
+//! `ask`: the "Which size?" form from the protocol book. In the host a click on
 //! a radio picks a size and Create submits; the program prints the answer.
 //! Anywhere else it asks on the command line.
 
 use std::io::{self, BufRead as _, Write as _};
 
-use tern_sdk::{
+use tsp_sdk::{
 	Answer, AskOptions, Font,
 	ui::{
 		self, Actions, Bound, Extent, View,
@@ -66,8 +66,8 @@ fn ask_plainly() -> io::Result<()> {
 	Ok(())
 }
 
-fn main() -> Result<(), tern_sdk::Error> {
-	let answer = tern_sdk::ask(view(), AskOptions::new().font(Font::Sans))?;
+fn main() -> Result<(), tsp_sdk::Error> {
+	let answer = tsp_sdk::ask(view(), AskOptions::new().font(Font::Sans))?;
 	match answer {
 		Answer::Submitted(submission) => {
 			let size = submission.values.get("size").and_then(|v| v.as_str());

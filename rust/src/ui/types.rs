@@ -102,7 +102,7 @@ string_enum!(
 		Error = "error",
 		/// Stopped.
 		Cancelled = "cancelled",
-		/// A tool waiting for approval: Tern draws its `confirm` panel.
+		/// A tool waiting for approval: the host draws its `confirm` panel.
 		Ask = "ask",
 	}
 );
@@ -323,7 +323,7 @@ string_enum!(
 		Ring = "ring",
 		/// A grid of squares.
 		Blocks = "blocks",
-		/// Bars that swing with the value, animated by Tern (a live voice
+		/// Bars that swing with the value, animated by the host (a live voice
 		/// or audio level).
 		Wave = "wave",
 	}

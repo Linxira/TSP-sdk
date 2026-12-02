@@ -1,5 +1,5 @@
 /**
- * Typed props of every kind (except Tern's own `block`), the props every
+ * Typed props of every kind (except the host's own `block`), the props every
  * node takes, and the enumerations they use. Every enumeration keeps a
  * `(string & {})` escape hatch for values newer than the SDK.
  */
@@ -98,8 +98,8 @@ export interface Cite {
 /** Text given as a string or as a list of strings and styled spans. */
 export type Spans = string | readonly (string | SpanData)[];
 
-/** Tern's named icons and their aliases. The app icons (`app-vim`, `app-python`, …)
-    follow Tern's catalog of programs, so they aren't listed: any string passes. */
+/** The host's named icons and their aliases. The app icons (`app-vim`, `app-python`, …)
+    follow the host's catalog of programs, so they aren't listed: any string passes. */
 export type IconName =
    | 'logo'
    | 'tern'
@@ -403,7 +403,7 @@ export interface MenuItem {
    readonly disabled?: boolean | string;
    /** A destructive action, drawn in the error color. */
    readonly danger?: boolean;
-   /** Left out of the menu; `{ id: 'copy', hidden: true }` in `actions.menu` leaves out Tern's Copy. */
+   /** Left out of the menu; `{ id: 'copy', hidden: true }` in `actions.menu` leaves out the host's Copy. */
    readonly hidden?: boolean;
    /** A submenu, opening beside the row; the row itself sends nothing. */
    readonly items?: readonly MenuEntry[];
@@ -457,7 +457,7 @@ export interface CommonProps {
     * A floating card shown when the pointer rests on the node, in place of
     * `title` while open: an id-less node tree (a `Node` is sent as its JSON;
     * its handlers, ids and keys are ignored). `null` removes it. An older
-    * Tern ignores it.
+    * The host ignores it.
     */
    readonly hovercard?: Node | NodeJson | null;
    /** The accessible name of a node that shows no text. */
@@ -695,7 +695,7 @@ export interface ImageProps {
    readonly path?: string;
 }
 
-/** Props of `media`: a file Tern loads by path and shows in its media viewer. */
+/** Props of `media`: a file the host loads by path and shows in its media viewer. */
 export interface MediaProps {
    /** The file: absolute, or relative to the pane's working directory. */
    readonly path: string;
@@ -1133,7 +1133,7 @@ export interface MeterProps {
    readonly value?: number;
    readonly parts?: readonly MeterPart[];
    readonly thresholds?: Thresholds;
-   /** `wave`: bars that swing with the value, animated by Tern (a live voice or audio level). */
+   /** `wave`: bars that swing with the value, animated by the host (a live voice or audio level). */
    readonly style?: 'bar' | 'ring' | 'blocks' | 'wave' | (string & {});
    readonly size?: 'sm' | 'md' | 'lg' | (string & {});
    readonly steps?: number;
@@ -1203,7 +1203,7 @@ export interface ChartProps {
    readonly series?: readonly (number | null | ChartPoint)[] | readonly ChartSeries[];
    /** `line`/`area`: the x labels by point index; `""` leaves a point unlabelled. */
    readonly labels?: readonly string[];
-   /** `line`/`area`/`donut`: written with every value Tern prints: `$`, `€`, `£`, `¥` lead it, `%`, `×`, `°` attach after it, words follow a space. */
+   /** `line`/`area`/`donut`: written with every value the host prints: `$`, `€`, `£`, `¥` lead it, `%`, `×`, `°` attach after it, words follow a space. */
    readonly unit?: string;
    /** `line`/`area` with one series: the label beside the last point (`true`, the default, its value; `false` none). */
    readonly last?: boolean | Spans;
@@ -1295,7 +1295,7 @@ export interface FieldTextProps {
    readonly readonly?: boolean;
    /** The owner accepts an atomic `send`. */
    readonly sendable?: boolean;
-   /** The program cannot read input yet: Tern keeps what is typed and sends it once this clears. */
+   /** The program cannot read input yet: the host keeps what is typed and sends it once this clears. */
    readonly typeahead?: boolean;
    /** `field` (the default with any addon) frames it as a form field; `well` the bare well. */
    readonly variant?: 'well' | 'field' | (string & {});
@@ -2533,5 +2533,5 @@ export interface KindProps {
    el: ElProps;
 }
 
-/** A kind with a builder: every kind but Tern's own `block`. */
+/** A kind with a builder: every kind but the host's own `block`. */
 export type BuildKind = keyof KindProps;

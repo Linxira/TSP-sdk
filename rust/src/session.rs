@@ -12,14 +12,14 @@
 //! ```no_run
 //! use std::time::Duration;
 //!
-//! use tern_sdk::{Input, Options, Session, SurfaceOptions, ui};
+//! use tsp_sdk::{Input, Options, Session, SurfaceOptions, ui};
 //!
 //! #[derive(Clone)]
 //! enum Msg {
 //! 	Go,
 //! }
 //!
-//! # fn main() -> Result<(), tern_sdk::Error> {
+//! # fn main() -> Result<(), tsp_sdk::Error> {
 //! let Some(mut session) = Session::<Msg>::connect(Options::new())? else {
 //! 	println!("no TSP here");
 //! 	return Ok(());
@@ -213,7 +213,7 @@ pub struct SurfaceOptions {
 	pub adopt:    bool,
 	/// Keep it on screen when the session closes it (default `true`).
 	pub keep:     bool,
-	/// Closing the pane loses nothing, so Tern closes it without asking
+	/// Closing the pane loses nothing, so the host closes it without asking
 	/// (default `false`).
 	pub closable: bool,
 	/// A chat session: `main` a transcript, `dock` its composer (default
@@ -297,14 +297,14 @@ impl SurfaceOptions {
 		self
 	}
 
-	/// Sets whether closing the pane skips Tern's "a program is running"
+	/// Sets whether closing the pane skips the host's "a program is running"
 	/// prompt.
 	pub const fn closable(mut self, closable: bool) -> Self {
 		self.closable = closable;
 		self
 	}
 
-	/// Sets whether the surface is a chat session Tern treats as an agent.
+	/// Sets whether the surface is a chat session the host treats as an agent.
 	pub const fn chat(mut self, chat: bool) -> Self {
 		self.chat = chat;
 		self
@@ -402,7 +402,7 @@ impl Out {
 		let mut ops = state
 			.pending
 			.as_ref()
-			.map_or_default(|doc| state.sent.ops(doc, &state.id));
+			.map_or_else(Default::default, |doc| state.sent.ops(doc, &state.id));
 		if state.reset_main && (state.pending.is_some() || !state.queued.is_empty()) {
 			ops.insert(0, Op::Del { id: "main".into() });
 		}
@@ -489,7 +489,7 @@ impl TmuxPane {
 enum Probe {
 	/// `hello` + DA1.
 	Direct,
-	/// Inside tmux whose session Tern draws: `hello` alone, in this pane.
+	/// Inside tmux whose session the host draws: `hello` alone, in this pane.
 	Tmux(String),
 }
 
@@ -553,7 +553,7 @@ fn run_tmux(args: &[&str]) -> Option<String> {
 impl<M> Session<M> {
 	/// Connects to the process's terminal (Unix and Windows only): `Ok(None)`
 	/// when TSP isn't available (`TERN_TSP=0`, stdin or stdout not a tty,
-	/// inside screen or zellij, inside tmux unless Tern draws its session, or
+	/// inside screen or zellij, inside tmux unless the host draws its session, or
 	/// the terminal answers DA1 first or not in time). Inside tmux it sends
 	/// `hello` without DA1 (tmux answers DA1 itself) and turns the pane's
 	/// `allow-set-title` off until the session ends.
@@ -827,7 +827,7 @@ impl<M> Session<M> {
 	/// As [`send`](Self::send).
 	pub fn focus(&mut self, sf: Surface, id: Option<&str>) -> Result<(), Error> {
 		// The caret ends where the last focus puts it: a focus still waiting
-		// for credit is stale and may name a node of a view Tern never got.
+		// for credit is stale and may name a node of a view the host never got.
 		open(&mut self.surfaces, sf)?
 			.queued
 			.retain(|op| !matches!(op, Op::Focus { .. }));
@@ -923,7 +923,7 @@ impl<M> Session<M> {
 		Ok(id)
 	}
 
-	/// Asks which of `ids` Tern still holds. Input arriving meanwhile waits
+	/// Asks which of `ids` the host still holds. Input arriving meanwhile waits
 	/// for [`next`](Self::next).
 	///
 	/// # Errors

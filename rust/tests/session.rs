@@ -4,7 +4,7 @@
 use std::{cell::RefCell, collections::VecDeque, io, rc::Rc, time::Duration};
 
 use serde_json::{Value, json};
-use tern_sdk::{
+use tsp_sdk::{
 	Error, Input, Options, Session, SurfaceOptions, Waker, nodes,
 	term::Terminal,
 	ui::{self, View, html},
@@ -100,7 +100,7 @@ fn hello(credits: u32) -> Vec<u8> {
 	format!("\x1b_tsp;r;{body}\x1b\\").into_bytes()
 }
 
-/// An event as Tern writes it.
+/// An event as the host writes it.
 fn event(body: &Value) -> Vec<u8> {
 	format!("\x1b_tsp;e;{body}\x1b\\").into_bytes()
 }
@@ -175,7 +175,7 @@ fn a_wake_ends_an_unbounded_wait() {
 	let waker = session.waker().expect("the terminal's waker");
 	#[allow(
 		clippy::disallowed_methods,
-		reason = "the SDK is published on its own and cannot depend on stencil-thread; its own \
+		reason = "the SDK is published on its own and cannot depend on a host-internal crate; its own \
 		          repository does not ban the method, so `expect` would warn there"
 	)]
 	std::thread::spawn(move || waker.wake())
@@ -300,7 +300,7 @@ fn listen_false_sends_without_acks() {
 fn sans_font_goes_out_in_the_open_message() {
 	let (mut session, pipes) = connected::<()>(1);
 	session
-		.open(SurfaceOptions::screen().font(tern_sdk::Font::Sans))
+		.open(SurfaceOptions::screen().font(tsp_sdk::Font::Sans))
 		.expect("open");
 	session.open(SurfaceOptions::screen()).expect("open");
 	let sent = written(&pipes);
@@ -442,7 +442,7 @@ fn close_flushes_closes_surfaces_undoes_modes_and_restores() {
 
 #[test]
 fn recording_logs_both_directions() {
-	let path = std::env::temp_dir().join(format!("tern-sdk-record-{}.jsonl", std::process::id()));
+	let path = std::env::temp_dir().join(format!("tsp-sdk-record-{}.jsonl", std::process::id()));
 	let _ = std::fs::remove_file(&path);
 	let (term, pipes) = terminal(vec![hello(2), DA1.to_vec()]);
 	let mut session: Session =

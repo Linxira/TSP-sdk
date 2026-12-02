@@ -28,13 +28,13 @@ export interface OpenOptions {
    readonly listen?: boolean;
    /** Reopen the closed inline surface with this id. */
    readonly adopt?: boolean;
-   /** `true`: closing the pane loses nothing, so Tern closes it without asking. */
+   /** `true`: closing the pane loses nothing, so the host closes it without asking. */
    readonly closable?: boolean;
    /** `true`: a chat session (`main` a transcript, `dock` its composer), its pane an agent. */
    readonly chat?: boolean;
    /**
     * The base face: `"sans"` for apps (people text in the UI face, machine
-    * strings stay mono), `"mono"` (Tern's default) for terminal-like output.
+    * strings stay mono), `"mono"` (the host's default) for terminal-like output.
     */
    readonly font?: SurfaceFont;
    /** Also yield these action names after their node handlers run (used by `ask`). */
@@ -62,14 +62,14 @@ export type Dispatch = () => void | Promise<void>;
 
 /**
  * An open surface. `render` sends only the difference from the last view
- * sent, at most `credits` frames ahead of Tern's acks; while blocked it
+ * sent, at most `credits` frames ahead of the host's acks; while blocked it
  * keeps the newest view and the queued ops for one frame when credit returns.
  */
 export class Surface implements AsyncDisposable {
    /** The surface id (`sf` on frames and events). */
    readonly id: string;
    readonly mode: SurfaceMode;
-   /** Whether Tern sends acks and events for it. */
+   /** Whether the host sends acks and events for it. */
    readonly listen: boolean;
    #link: SurfaceLink;
    /** The last frame number sent. */
@@ -104,7 +104,7 @@ export class Surface implements AsyncDisposable {
       }
    }
 
-   /** Whether the surface is closed (by `close`, or a `gone` from Tern). */
+   /** Whether the surface is closed (by `close`, or a `gone` from the host). */
    get closed(): boolean {
       return this.#closed;
    }
@@ -140,7 +140,7 @@ export class Surface implements AsyncDisposable {
    /** Gives the caret to an `editor` or `input`, or to none. */
    focus(id: string | null): void {
       // The caret ends where the last focus puts it: a focus still waiting for credit
-      // is stale and may name a node of a view Tern never got.
+      // is stale and may name a node of a view the host never got.
       this.#queue = this.#queue.filter(op => op[0] !== 'focus');
       this.send([['focus', id]]);
    }
@@ -214,7 +214,7 @@ export class Surface implements AsyncDisposable {
       this.#pump();
    }
 
-   /** Tern dropped the surface: it takes no more frames. */
+   /** The host dropped the surface: it takes no more frames. */
    gone(): void {
       if (this.#closed) return;
       this.#closed = true;

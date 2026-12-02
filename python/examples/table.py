@@ -1,15 +1,15 @@
 """The current directory as a native `table`: names with folder/file icons,
 sizes right-aligned in a mono column, no stylesheet.
 
-Inside Tern it is a native table kept in the scrollback like command output;
+Inside a TSP host it is a native table kept in the scrollback like command output;
 anywhere else it prints as plain text."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-import tern_sdk
-from tern_sdk import ui
+import tsp_sdk
+from tsp_sdk import ui
 
 COLS: list[ui.TableCol] = [
     {"id": "name", "head": "Name", "grow": 1},
@@ -37,7 +37,7 @@ def main() -> None:
         name: ui.TextCell = {"text": path.name + ("/" if is_dir else ""), "icon": "folder" if is_dir else "file"}
         size = "-" if is_dir else human(path.stat().st_size)
         rows.append({"id": path.name, "cells": {"name": name, "size": size}})
-    tern_sdk.show(ui.table(COLS, rows, empty="Empty directory"), font="sans")
+    tsp_sdk.show(ui.table(COLS, rows, empty="Empty directory"), font="sans")
 
 
 if __name__ == "__main__":

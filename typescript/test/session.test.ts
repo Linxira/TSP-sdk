@@ -165,7 +165,7 @@ describe('connect', () => {
    describe('inside tmux', () => {
       const env = { TMUX: '/tmp/tmux,1,0', TMUX_PANE: '%3' };
 
-      /** A scripted tmux whose session Tern draws (`watched`), logging next to the output. */
+      /** A scripted tmux whose session the host draws (`watched`), logging next to the output. */
       function tmux(term: Terminal, watched = '1\n', titles: string | null = '') {
          const log: string[] = [];
          term.output.onWrite = text => {
@@ -180,7 +180,7 @@ describe('connect', () => {
          return { log, runTmux };
       }
 
-      test('probes only while Tern draws the session', async () => {
+      test('probes only while the host draws the session', async () => {
          for (const watched of ['', '\n']) {
             const term = new Terminal('silent');
             const { log, runTmux } = tmux(term, watched);
@@ -745,8 +745,8 @@ describe('close', () => {
 });
 
 describe('blobs and recording', () => {
-   test('a blob is sent once per session; blobs asks what Tern holds', async () => {
-      const dir = mkdtempSync(join(tmpdir(), 'tern-sdk-'));
+   test('a blob is sent once per session; blobs asks what the host holds', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'tsp-sdk-'));
       const record = join(dir, 'rec.jsonl');
       const { term, session } = await connected({ record });
       const bytes = new TextEncoder().encode('hello');
@@ -822,7 +822,7 @@ describe('helpers', () => {
       expect(term.input.raw).toEqual([true, false]);
    });
 
-   test('print outside Tern writes the plain text, or the fallback', async () => {
+   test('print outside a TSP host writes the plain text, or the fallback', async () => {
       const term = new Terminal();
       await print([ui.card({ head: 'Deploy' }, ui.md('ok'))], {
          env: { TERN_TSP: '0' },

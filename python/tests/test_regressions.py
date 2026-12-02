@@ -16,12 +16,12 @@ import pytest
 from conftest import Term
 from test_session import frames
 
-import tern_sdk
-from tern_sdk import session as session_mod
-from tern_sdk import ui, wire
-from tern_sdk.keys import Key, KeyDecoder
-from tern_sdk.reconcile import View, as_view
-from tern_sdk.session import Session
+import tsp_sdk
+from tsp_sdk import session as session_mod
+from tsp_sdk import ui, wire
+from tsp_sdk.keys import Key, KeyDecoder
+from tsp_sdk.reconcile import View, as_view
+from tsp_sdk.session import Session
 
 
 def test_nested_props_are_snapshotted(connected: Session, term: Term) -> None:
@@ -52,7 +52,7 @@ def test_typed_meter_cells_render_values_and_parts() -> None:
     cells: list[ui.MeterCell] = [{"meter": {"value": 0.5}}, {"meter": {"parts": [{"value": 0.2}, {"value": 0.3}]}}]
     node = ui.table([{"id": "m"}], [{"id": str(i), "cells": {"m": cell}} for i, cell in enumerate(cells)])
     assert node.props["rows"][0]["cells"]["m"] == {"meter": {"value": 0.5}}
-    assert tern_sdk.plain(node).splitlines() == ["[#####-----] 50%", "[#####-----] 50%"]
+    assert tsp_sdk.plain(node).splitlines() == ["[#####-----] 50%", "[#####-----] 50%"]
 
 
 def test_kind_props_replace_common_meanings() -> None:
@@ -250,8 +250,8 @@ def test_submit_is_returned_after_its_handler(connected: Session, term: Term) ->
     button = ui.html.button("Go", key="go", actions={"click": "submit"}, on_click=seen.append)
     term.event(ev="action", sf="s1", id="main.go", act="submit", values={"size": "l"})
     term.send(b"\x04")  # A swallowed submit would otherwise wait forever.
-    answer = tern_sdk.ask(button, session=connected)
-    assert answer == tern_sdk.Answer("main.go", "submit", {"size": "l"})
+    answer = tsp_sdk.ask(button, session=connected)
+    assert answer == tsp_sdk.Answer("main.go", "submit", {"size": "l"})
     assert len(seen) == 1 and answer.event is seen[0]
 
 
@@ -470,14 +470,14 @@ def test_ask_example_reads_only_submit_values(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    def submit(node: ui.Node, **kwargs: Any) -> tern_sdk.Answer:
+    def submit(node: ui.Node, **kwargs: Any) -> tsp_sdk.Answer:
         nodes = View.build(as_view(node)).nodes()
         radios = [n for n in nodes.values() if n.props.get("type") == "radio"]
         assert len(radios) == 3
         assert all(not radio.handlers for radio in radios)
-        return tern_sdk.Answer("main.ask.go", "submit", values)
+        return tsp_sdk.Answer("main.ask.go", "submit", values)
 
-    monkeypatch.setattr(tern_sdk, "ask", submit)
+    monkeypatch.setattr(tsp_sdk, "ask", submit)
     assert example("ask").main() == 0
     assert capsys.readouterr().out == f"{expected}\n"
 

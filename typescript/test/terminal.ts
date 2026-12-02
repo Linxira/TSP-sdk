@@ -1,4 +1,4 @@
-/** An in-memory terminal that answers the handshake as Tern (or not) and records output. */
+/** An in-memory terminal that answers the handshake as the host (or not) and records output. */
 import { EventEmitter } from 'node:events';
 import {
    concatBytes,
@@ -35,7 +35,7 @@ export class FakeInput extends EventEmitter implements TermInput {
       this.raw.push(mode);
    }
 
-   /** Sends bytes as Tern or the keyboard would. */
+   /** Sends bytes as the host or the keyboard would. */
    type(text: string): void {
       this.emit('data', encoder.encode(text));
    }
@@ -116,7 +116,7 @@ function sent(verb: string, params: readonly Param[], body: Uint8Array): Sent {
    return { verb, params, body: text, json };
 }
 
-/** The `hello` reply Tern sends. */
+/** The `hello` reply the host sends. */
 export const HELLO = {
    r: 'hello',
    v: 1,

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from conftest import Term
 
-import tern_sdk
-from tern_sdk import ui, wire
-from tern_sdk.reconcile import View
-from tern_sdk.session import Session
+import tsp_sdk
+from tsp_sdk import ui, wire
+from tsp_sdk.reconcile import View
+from tsp_sdk.session import Session
 
 
 def test_kinds_keep_terns_order_with_stats_and_button() -> None:
@@ -116,7 +116,7 @@ def test_plain_covers_the_wave_two_kinds() -> None:
             x_log=True, x_unit="$", y_unit="%",
         ),
     )
-    assert tern_sdk.plain(view).split("\n") == [
+    assert tsp_sdk.plain(view).split("\n") == [
         "Model: Haiku 4.5",
         "[x] Wrap",
         "Opacity: 72%",
@@ -166,7 +166,7 @@ def test_plain_covers_the_wave_two_kinds() -> None:
         "$0.2 41%",
     ]
     marker = ui.rule("Checkpoint", variant="pin", time="14:02", end=ui.button("Restore"))
-    assert tern_sdk.plain(marker, cols=24) == "-- Checkpoint · 14:02 --"
+    assert tsp_sdk.plain(marker, cols=24) == "-- Checkpoint · 14:02 --"
 
 
 def test_plain_fallbacks_for_new_kinds_and_cells() -> None:
@@ -192,7 +192,7 @@ def test_plain_fallbacks_for_new_kinds_and_cells() -> None:
         meta="prod",
         end=ui.button("Refresh"),
     )
-    assert tern_sdk.plain(view).split("\n") == [
+    assert tsp_sdk.plain(view).split("\n") == [
         "Jobs  prod  [Refresh]",
         "  Runs: 12 (today)  ·  Failed: 1",
         "     Name",
@@ -204,4 +204,4 @@ def test_plain_fallbacks_for_new_kinds_and_cells() -> None:
 
 def test_doc_falls_back_to_its_source_without_comments() -> None:
     d = ui.doc("# Plan\n\nShip it", comments=[{"id": "c1", "quote": "Ship", "at": 8, "note": "when?"}])
-    assert tern_sdk.plain(d).split("\n") == ["# Plan", "", "Ship it"]
+    assert tsp_sdk.plain(d).split("\n") == ["# Plan", "", "Ship it"]

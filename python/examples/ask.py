@@ -1,14 +1,14 @@
 """The "Which size?" form from the protocol book; prints the answer.
 
-Inside Tern the form is drawn natively and stays in the scrollback; anywhere
+Inside a TSP host the form is drawn natively and stays in the scrollback; anywhere
 else the program asks on its own."""
 
 from __future__ import annotations
 
 import sys
 
-import tern_sdk
-from tern_sdk import ui
+import tsp_sdk
+from tsp_sdk import ui
 
 SIZES = (("s", "Small"), ("m", "Medium"), ("l", "Large"))
 
@@ -41,8 +41,8 @@ def form() -> ui.Node:
 
 def main() -> int:
     try:
-        answer = tern_sdk.ask(form(), font="sans")
-    except tern_sdk.Unsupported:
+        answer = tsp_sdk.ask(form(), font="sans")
+    except tsp_sdk.Unsupported:
         try:
             size = input("Which size? [s/m/l] ").strip().lower()[:1]
         except EOFError:

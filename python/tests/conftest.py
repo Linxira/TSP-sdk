@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
-from tern_sdk import session as session_mod
-from tern_sdk import wire
+from tsp_sdk import session as session_mod
+from tsp_sdk import wire
 
 HELLO = {
     "r": "hello", "v": 1, "term": "tern", "ver": "0.4.3", "kinds": list(wire.KINDS),
@@ -90,7 +90,9 @@ class Term:
         return out
 
     def close(self) -> None:
-        for fd in (self.in_r, self.in_w, self.out_r, self.out_w):
+        # Writers first: on Windows the CRT fd lock makes os.close(in_r) block while the
+        # session reader thread sits in os.read(in_r); closing in_w gives that read EOF.
+        for fd in (self.in_w, self.out_w, self.in_r, self.out_r):
             try:
                 os.close(fd)
             except OSError:

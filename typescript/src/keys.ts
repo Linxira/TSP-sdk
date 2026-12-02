@@ -1,6 +1,6 @@
 /**
  * The input layer's key decoder: turns key bytes (legacy xterm, kitty
- * `CSI u`, bracketed paste) into keys named as in Tern's plugin API.
+ * `CSI u`, bracketed paste) into keys named as in the host's plugin API.
  */
 import { indexOfSeq, partialSuffix } from './input.js';
 import { concatBytes } from './wire.js';

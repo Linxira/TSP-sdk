@@ -1,11 +1,11 @@
 //! The plain-text fallback: a view rendered as readable text without
-//! escapes, for output outside Tern. Text kinds are their text, rows join
+//! escapes, for output outside a TSP host. Text kinds are their text, rows join
 //! on one line, cards and sections are a head line over an indented body,
 //! tables and `kv` are aligned columns, lists are bullets, progress and
 //! meters are `[####------] 40%`, motion kinds are their label, and `el` is
 //! its text with block tags on lines of their own. The controls, menus,
 //! navigation, chat and work kinds read as a line or a few (`[x] Wrap`,
-//! `Page 2 of 7`, `- Searched tsp (done)`). It is not a copy of Tern's
+//! `Page 2 of 7`, `- Searched tsp (done)`). It is not a copy of the host's
 //! layout.
 
 use std::fmt::Write as _;
@@ -62,11 +62,11 @@ const BLOCK_TAGS: [&str; 30] = [
 ///
 /// # Example
 /// ```
-/// use tern_sdk::ui::{self, View};
+/// use tsp_sdk::ui::{self, View};
 ///
 /// let view: View = View::new().main([ui::progress().value(0.5).label("half")]);
-/// assert_eq!(tern_sdk::plain(view, 80), "[#####-----] 50% half\n");
-/// assert_eq!(tern_sdk::plain(ui::text("hello"), 80), "hello\n");
+/// assert_eq!(tsp_sdk::plain(view, 80), "[#####-----] 50% half\n");
+/// assert_eq!(tsp_sdk::plain(ui::text("hello"), 80), "hello\n");
 /// ```
 pub fn plain(view: impl Into<View>, cols: usize) -> String {
 	view.into().plain(cols)
@@ -74,7 +74,7 @@ pub fn plain(view: impl Into<View>, cols: usize) -> String {
 
 impl<M> View<M> {
 	/// The view as plain text `cols` wide: what a program prints outside
-	/// Tern. Works for views of any message type (see [`plain`]).
+	/// The host. Works for views of any message type (see [`plain`]).
 	pub fn plain(&self, cols: usize) -> String {
 		let mut lines = Vec::new();
 		for node in self.regions().into_iter().flatten() {
@@ -144,7 +144,7 @@ fn list<'a, M>(node: &'a Node<M>, key: &str) -> &'a [Value] {
 		.props()
 		.get(key)
 		.and_then(Value::as_array)
-		.map_or_default(Vec::as_slice)
+		.map_or_else(Default::default, Vec::as_slice)
 }
 
 /// A node's primary text: `spans` (with their cite marks) when they are a
@@ -284,7 +284,7 @@ fn chart<M>(node: &Node<M>) -> Vec<String> {
 					let values = s
 						.get("values")
 						.and_then(Value::as_array)
-						.map_or_default(Vec::as_slice);
+						.map_or_else(Default::default, Vec::as_slice);
 					let spark = sparkline(&chart_values(values), None, None);
 					match s.get("label").map(value_text) {
 						Some(label) if !label.is_empty() => format!("{label} {spark}"),
@@ -553,7 +553,7 @@ fn block<M>(node: &Node<M>, cols: usize, out: &mut Vec<String>) {
 			let rows: Vec<Vec<String>> = list(node, "items")
 				.iter()
 				.map(|i| {
-					vec![i.get("k").map_or_default(value_text), i.get("v").map_or_default(value_text)]
+					vec![i.get("k").map_or_else(Default::default, value_text), i.get("v").map_or_else(Default::default, value_text)]
 				})
 				.collect();
 			if string(node, "layout") == Some("inline") {
@@ -594,7 +594,7 @@ fn block<M>(node: &Node<M>, cols: usize, out: &mut Vec<String>) {
 				out.push(title);
 			}
 			for item in list(node, "items") {
-				let label = item.get("label").map_or_default(value_text);
+				let label = item.get("label").map_or_else(Default::default, value_text);
 				out.push(format!("- {label}"));
 			}
 		},
@@ -616,7 +616,7 @@ fn block<M>(node: &Node<M>, cols: usize, out: &mut Vec<String>) {
 						Some("blocked") => "[!]",
 						_ => "[ ]",
 					};
-					let text = item.get("text").map_or_default(value_text);
+					let text = item.get("text").map_or_else(Default::default, value_text);
 					out.push(format!("  {done} {text}"));
 				}
 			}
@@ -887,7 +887,7 @@ fn block<M>(node: &Node<M>, cols: usize, out: &mut Vec<String>) {
 			out.push(format!("[attachment: {}]", string(node, "name").unwrap_or_default()));
 		},
 		"trace" => {
-			let status = string(node, "status").map_or_default(|s| format!("({s})"));
+			let status = string(node, "status").map_or_else(Default::default, |s| format!("({s})"));
 			let title = text(node, "title")
 				.or_else(|| text(node, "summary"))
 				.unwrap_or_default();
@@ -956,7 +956,7 @@ fn block<M>(node: &Node<M>, cols: usize, out: &mut Vec<String>) {
 					.map(value_text)
 					.filter(|f| !f.is_empty())
 					.unwrap_or_else(|| "<anonymous>".to_owned());
-				let file = frame.get("file").map_or_default(value_text);
+				let file = frame.get("file").map_or_else(Default::default, value_text);
 				out.push(if file.is_empty() {
 					format!("  at {func}")
 				} else {
@@ -973,7 +973,7 @@ fn block<M>(node: &Node<M>, cols: usize, out: &mut Vec<String>) {
 		"shell" => out.extend(shell_lines(node)),
 		"suggestions" => {
 			for item in list(node, "items") {
-				let text = item.get("text").map_or_default(value_text);
+				let text = item.get("text").map_or_else(Default::default, value_text);
 				if !text.is_empty() {
 					out.push(format!("- {text}"));
 				}
@@ -987,7 +987,7 @@ fn block<M>(node: &Node<M>, cols: usize, out: &mut Vec<String>) {
 				let choices: Vec<String> = item
 					.get("choices")
 					.and_then(Value::as_array)
-					.map_or_default(Vec::as_slice)
+					.map_or_else(Default::default, Vec::as_slice)
 					.iter()
 					.map(|choice| {
 						let label = choice
@@ -1002,7 +1002,7 @@ fn block<M>(node: &Node<M>, cols: usize, out: &mut Vec<String>) {
 						format!("- {label}")
 					})
 					.collect();
-				headed(item.get("prompt").map_or_default(value_text), choices, out);
+				headed(item.get("prompt").map_or_else(Default::default, value_text), choices, out);
 			}
 		},
 		"el" => el_block(node, cols, out),
@@ -1021,7 +1021,7 @@ fn shell_lines<M>(node: &Node<M>) -> Vec<String> {
 	fn values<'a>(v: &'a Value, key: &str) -> &'a [Value] {
 		v.get(key)
 			.and_then(Value::as_array)
-			.map_or_default(Vec::as_slice)
+			.map_or_else(Default::default, Vec::as_slice)
 	}
 	fn row(v: &Value, raw: bool) -> String {
 		let mut failed = Vec::new();
@@ -1135,13 +1135,13 @@ fn inline<M>(node: &Node<M>) -> String {
 				.join(" ");
 		},
 		"status" => return joined("  "),
-		"badge" | "button" => vec![text(node, "text").map_or_default(|t| format!("[{t}]"))],
+		"badge" | "button" => vec![text(node, "text").map_or_else(Default::default, |t| format!("[{t}]"))],
 		"stats" => {
 			return list(node, "items")
 				.iter()
 				.map(|item| {
-					let label = item.get("label").map_or_default(value_text);
-					let value = item.get("value").map_or_default(value_text);
+					let label = item.get("label").map_or_else(Default::default, value_text);
+					let value = item.get("value").map_or_else(Default::default, value_text);
 					match item.get("sub").map(value_text) {
 						Some(sub) if !sub.is_empty() => format!("{label}: {value} ({sub})"),
 						_ => format!("{label}: {value}"),
@@ -1211,7 +1211,7 @@ fn inline<M>(node: &Node<M>) -> String {
 				list(node, "items")
 					.iter()
 					.map(|t| {
-						let label = t.get("label").map_or_default(value_text);
+						let label = t.get("label").map_or_else(Default::default, value_text);
 						if t.get("id").and_then(Value::as_str) == active {
 							format!("[{label}]")
 						} else {
@@ -1234,13 +1234,13 @@ fn inline<M>(node: &Node<M>) -> String {
 				text(node, "target").unwrap_or_default(),
 			];
 			parts.extend(list(node, "meta").iter().map(value_text));
-			parts.push(string(node, "status").map_or_default(|s| format!("({s})")));
+			parts.push(string(node, "status").map_or_else(Default::default, |s| format!("({s})")));
 			parts
 		},
 		"agent" => vec![
 			text(node, "name").unwrap_or_default(),
 			text(node, "task").unwrap_or_default(),
-			string(node, "status").map_or_default(|s| format!("({s})")),
+			string(node, "status").map_or_else(Default::default, |s| format!("({s})")),
 		],
 		"el" => return el_inline(node),
 		_ => vec![primary(node).unwrap_or_default(), joined(" ")],
@@ -1270,7 +1270,7 @@ fn table<M>(node: &Node<M>, out: &mut Vec<String>) {
 		rows.push(
 			cols
 				.iter()
-				.map(|c| c.get("head").map_or_default(value_text))
+				.map(|c| c.get("head").map_or_else(Default::default, value_text))
 				.collect(),
 		);
 	}
@@ -1283,7 +1283,7 @@ fn table<M>(node: &Node<M>, out: &mut Vec<String>) {
 					let id = c.get("id").and_then(Value::as_str).unwrap_or_default();
 					cells
 						.and_then(|cells| cells.get(id))
-						.map_or_default(cell_text)
+						.map_or_else(Default::default, cell_text)
 				})
 				.collect(),
 		);
@@ -1306,22 +1306,22 @@ fn cell_text(cell: &Value) -> String {
 		return meter
 			.get("value")
 			.and_then(Value::as_f64)
-			.map_or_default(bar);
+			.map_or_else(Default::default, bar);
 	}
 	if let Some(spark) = cell.get("spark") {
 		let values: Vec<f64> = spark
 			.get("values")
 			.and_then(Value::as_array)
-			.map_or_default(|v| v.iter().filter_map(Value::as_f64).collect());
+			.map_or_else(Default::default, |v| v.iter().filter_map(Value::as_f64).collect());
 		let bound = |k| spark.get(k).and_then(Value::as_f64);
 		return sparkline(&values, bound("min"), bound("max"));
 	}
 	if let Some(chip) = cell.get("badge").or_else(|| cell.get("button")) {
 		return chip
 			.get("text")
-			.map_or_default(|t| format!("[{}]", value_text(t)));
+			.map_or_else(Default::default, |t| format!("[{}]", value_text(t)));
 	}
-	cell.get("text").map_or_default(value_text)
+	cell.get("text").map_or_else(Default::default, value_text)
 }
 
 /// The child filling slot `name` (`head`, `end`, `foot`) of a panel.
@@ -1345,7 +1345,7 @@ fn slot_of<'a, M>(node: &'a Node<M>, child: &Node<M>) -> Option<&'a str> {
 /// its `end` node.
 fn panel_head<M>(node: &Node<M>) -> String {
 	let head = slot(node, "head").map_or_else(|| text(node, "head").unwrap_or_default(), inline);
-	[head, text(node, "meta").unwrap_or_default(), slot(node, "end").map_or_default(inline)]
+	[head, text(node, "meta").unwrap_or_default(), slot(node, "end").map_or_else(Default::default, inline)]
 		.into_iter()
 		.filter(|s| !s.is_empty())
 		.collect::<Vec<_>>()
@@ -1355,7 +1355,7 @@ fn panel_head<M>(node: &Node<M>) -> String {
 /// `tree` items as nested bullets.
 fn tree(items: &[Value], depth: usize, out: &mut Vec<String>) {
 	for item in items {
-		let label = item.get("label").map_or_default(value_text);
+		let label = item.get("label").map_or_else(Default::default, value_text);
 		out.push(format!("{}- {label}", "  ".repeat(depth)));
 		if let Some(Value::Array(children)) = item.get("children") {
 			tree(children, depth + 1, out);
@@ -1378,11 +1378,11 @@ fn prefs<M>(node: &Node<M>, out: &mut Vec<String>) {
 		{
 			let id = row.get("id").and_then(Value::as_str).unwrap_or_default();
 			let label = row.get("label").and_then(Value::as_str).unwrap_or(id);
-			let value = row.get("control").map_or_default(|c| {
+			let value = row.get("control").map_or_else(Default::default, |c| {
 				["on", "value", "values", "label"]
 					.iter()
 					.find_map(|k| c.get(*k))
-					.map_or_default(|v| match v {
+					.map_or_else(Default::default, |v| match v {
 						Value::Array(vs) => vs.iter().map(value_text).collect::<Vec<_>>().join(", "),
 						Value::Bool(b) => if *b { "on" } else { "off" }.to_owned(),
 						other => value_text(other),

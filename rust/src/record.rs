@@ -1,7 +1,7 @@
 //! Recording: with `TERN_TSP_RECORD=<file>`, every logical message in both
 //! directions is appended as one JSONL line
 //! `{"t":ms,"dir":"out"|"in","verb":"f","params":{…},"body":{…}}`, which
-//! Tern's `surface-play` scenario command replays.
+//! The host's `surface-play` scenario command replays.
 
 use std::{
 	fs::{File, OpenOptions},
@@ -29,7 +29,7 @@ impl Recorder {
 	pub fn log(&mut self, dir: &str, verb: &str, params: &[(&str, &str)], body: Value) {
 		let t = SystemTime::now()
 			.duration_since(UNIX_EPOCH)
-			.map_or_default(|d| d.as_millis());
+			.map_or_else(|_| Default::default(), |d| d.as_millis());
 		let params: Map<String, Value> = params
 			.iter()
 			.map(|(k, v)| ((*k).to_owned(), Value::String((*v).to_owned())))

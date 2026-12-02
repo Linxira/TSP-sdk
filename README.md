@@ -1,37 +1,20 @@
-# Tern SDK
+# TSP SDK
 
-Build for [Tern](https://stencil.so/tern): libraries for programs that draw
-native UI in a terminal pane, and example plugins that extend Tern itself.
+Libraries for programs that draw native UI in a terminal pane over the Terminal Surface Protocol (TSP). Hosts include Zeta Terminal. The wire format stays compatible with existing Tern Surface Protocol hosts.
 
 ## Surface Protocol SDKs
 
-A program describes its UI as a tree of nodes over the
-[Tern Surface Protocol](https://docs.stencil.so/tern/protocol/index.html);
-Tern lays it out, draws and animates it natively. Outside Tern the same
-program prints plain text.
+A program describes its UI as a tree of nodes over TSP. The host lays it out, draws it and animates it natively. Outside a TSP host the same program prints plain text.
 
-Before you build a UI, read
-[Designing Views](https://docs.stencil.so/tern/guides/design.html): an app as
-a page (a head row, a `stats` strip, `tabs` between views, a full-width
-selectable `table` beside the selected item's `card`), which kind does which
-job, the sans face for apps, and the mistakes that make a view look like a
-web page. Every SDK's `dashboard` example follows it.
+The wire protocol follows the Tern Surface Protocol spec, which the original Tern project publishes; this repository does not vendor it yet.
+
+Every SDK `dashboard` example lays an app out as a page: a head row, a `stats` strip, `tabs` between views, and a full-width selectable `table` beside the selected item's `card`.
 
 | Language | Path | Package |
 | --- | --- | --- |
-| Rust | [`rust/`](rust) | crate `tern-sdk` |
-| Python | [`python/`](python) | `tern-sdk` |
-| Go | [`go/tern/`](go/tern) | `github.com/stencil-hq/tern-sdk/go/tern` |
-| TypeScript | [`typescript/`](typescript) | `@stencil-hq/tern` |
-
-## Plugins
-
-[`plugins/examples/`](plugins/examples) holds example plugins, one
-installable folder each; `plugins/tern.d.luau` is the API they type-check
-against. See the [plugin docs](https://docs.stencil.so/tern/).
-
-```sh
-tern plugin install github.com/stencil-hq/tern-sdk/plugins/examples/jsonx
-```
+| Rust | [`rust/`](rust) | crate `tsp-sdk` |
+| Python | [`python/`](python) | `tsp-sdk` |
+| Go | [`go/tsp/`](go/tsp) | `github.com/Linxira-OS/TSP-sdk/go/tsp` |
+| TypeScript | [`typescript/`](typescript) | `@linxiraos/tsp` |
 
 [MIT](LICENSE).

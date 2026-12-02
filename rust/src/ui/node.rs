@@ -294,13 +294,13 @@ impl<M> AsNode<M> for Node<M> {
 /// A region left out is not shown.
 ///
 /// A node given for a region is the region root itself; a list (a `Vec` or
-/// an array) is wrapped in a `col` root. Tern draws a region's children into
+/// an array) is wrapped in a `col` root. The host draws a region's children into
 /// an element of its own and ignores the root's kind and props (but
 /// `role`), so a root should be a container. A bare node or list converts
 /// into a view as `main`'s children:
 ///
 /// ```
-/// use tern_sdk::ui::{self, View};
+/// use tsp_sdk::ui::{self, View};
 ///
 /// let view: View = ui::md("**hi**").into();
 /// let root = view.regions()[0].unwrap();
@@ -535,7 +535,7 @@ where
 /// The props every node takes, except `title`, `max` and `actions`.
 macro_rules! base_methods {
 	() => {
-		/// Identity among siblings: keeps the node's id (and Tern's view
+		/// Identity among siblings: keeps the node's id (and the host's view
 		/// state) across reorders. A string, or an integer.
 		pub fn key(mut self, key: impl Into<$crate::ui::NodeKey>) -> Self {
 			$crate::ui::node::AsNode::as_node(&mut self).set("key", &key.into());
@@ -574,7 +574,7 @@ macro_rules! base_methods {
 
 		/// A floating card of `card`'s tree shown while the pointer rests on
 		/// the node, in place of `title`. Sent id-less (ids, keys and handlers
-		/// inside are ignored); an older Tern ignores it.
+		/// inside are ignored); an older the host ignores it.
 		pub fn hovercard<N>(mut self, card: impl Into<$crate::ui::Node<N>>) -> Self {
 			let card = card.into().to_json();
 			$crate::ui::node::AsNode::as_node(&mut self).set("hovercard", &card);

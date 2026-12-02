@@ -1,5 +1,5 @@
 /**
- * `@stencil-hq/tern`: talk to Tern over the Tern Surface Protocol. Six
+ * `@linxiraos/tsp`: talk to the host over the Terminal Surface Protocol. Six
  * layers, each usable without the ones above it: wire, input, nodes,
  * reconcile, session and helpers.
  */

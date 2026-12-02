@@ -21,7 +21,7 @@ export interface Answer {
    readonly values: FormValues;
 }
 
-/** Tern isn't there to ask: ask your own way. */
+/** The host isn't there to ask: ask your own way. */
 export interface Unsupported {
    readonly type: 'unsupported';
 }

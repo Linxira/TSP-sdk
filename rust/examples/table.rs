@@ -1,10 +1,10 @@
 //! `print`: the current directory as a native `table` (sizes end-aligned,
-//! mono), with no stylesheet. In Tern it stays in the scrollback as a native
+//! mono), with no stylesheet. In the host it stays in the scrollback as a native
 //! table; anywhere else it prints as aligned plain text.
 
 use std::fs;
 
-use tern_sdk::{
+use tsp_sdk::{
 	PrintOptions,
 	ui::{self, Column, TableRow, TextAlign, TextCell, View},
 };
@@ -65,12 +65,12 @@ mod tests {
 	#[test]
 	fn a_file_named_head_does_not_collide_with_the_header() {
 		let view = view(&[Entry { name: "head".into(), dir: false, size: 12 }]);
-		assert!(tern_sdk::reconcile::Doc::from_view(view.clone()).is_ok());
-		assert_eq!(tern_sdk::plain(view, 80), "Name  Size\nhead    12\n");
+		assert!(tsp_sdk::reconcile::Doc::from_view(view.clone()).is_ok());
+		assert_eq!(tsp_sdk::plain(view, 80), "Name  Size\nhead    12\n");
 	}
 }
 
-fn main() -> Result<(), tern_sdk::Error> {
+fn main() -> Result<(), tsp_sdk::Error> {
 	let mut entries: Vec<Entry> = fs::read_dir(".")?
 		.filter_map(Result::ok)
 		.filter_map(|e| {
@@ -83,5 +83,5 @@ fn main() -> Result<(), tern_sdk::Error> {
 		})
 		.collect();
 	entries.sort_by(|a, b| b.dir.cmp(&a.dir).then_with(|| a.name.cmp(&b.name)));
-	tern_sdk::print(view(&entries), PrintOptions::new())
+	tsp_sdk::print(view(&entries), PrintOptions::new())
 }

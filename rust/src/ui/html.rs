@@ -6,7 +6,7 @@
 //!
 //! # Example
 //! ```
-//! use tern_sdk::ui::{Actions, Node, html};
+//! use tsp_sdk::ui::{Actions, Node, html};
 //!
 //! let form: Node = html::form()
 //! 	.class("ask")

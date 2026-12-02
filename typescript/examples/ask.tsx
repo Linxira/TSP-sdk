@@ -1,6 +1,6 @@
 /** `ask`: the "Which size?" form from the protocol book; prints the answer. */
 import { createInterface } from 'node:readline';
-import { ask, css, html } from '@stencil-hq/tern';
+import { ask, css, html } from '@linxiraos/tsp';
 
 const sheet = css`
    .ask {
@@ -44,7 +44,7 @@ const form = (
    </html.form>
 );
 
-/** Asks on plain stdin/stdout when Tern can't: the first line read, or null at end of input. */
+/** Asks on plain stdin/stdout when the host can't: the first line read, or null at end of input. */
 async function askPlainly(): Promise<string | null> {
    process.stdout.write('Which size? (s/m/l) ');
    const lines = createInterface({ input: process.stdin, terminal: false });

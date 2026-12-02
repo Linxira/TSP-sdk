@@ -1,11 +1,11 @@
 {
-   "name": "@stencil-hq/tern",
+   "name": "@linxiraos/tsp",
    "version": "0.2.0",
-   "description": "Talk to Tern over the Tern Surface Protocol: typed nodes and TSX, diffing, flow control, events, and a plain-text fallback.",
+   "description": "Talk to the host over the Terminal Surface Protocol: typed nodes and TSX, diffing, flow control, events, and a plain-text fallback.",
    "license": "MIT",
    "repository": {
       "type": "git",
-      "url": "git+https://github.com/stencil-hq/tern-sdk.git",
+      "url": "git+https://github.com/Linxira-OS/TSP-sdk.git",
       "directory": "typescript"
    },
    "files": [

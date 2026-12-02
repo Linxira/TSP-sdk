@@ -1,7 +1,7 @@
-//! Talk to Tern over the Tern Surface Protocol (TSP).
+//! Talk to the host over the Terminal Surface Protocol (TSP).
 //!
 //! A program running in a terminal pane describes its UI as a tree of
-//! nodes; Tern lays it out, draws and animates it natively. Outside Tern the
+//! nodes; the host lays it out, draws and animates it natively. Outside a TSP host the
 //! same program falls back to plain text. Six layers, each usable without
 //! the ones above it:
 //!
@@ -12,7 +12,7 @@
 //! 3. [`ui`]: typed builders for every kind and prop, styled spans, and
 //!    handlers mapping events to the program's messages.
 //! 4. [`reconcile`]: views diffed into frame ops with derived ids, exactly as
-//!    Tern's plugin worker does it.
+//!    The host's plugin worker does it.
 //! 5. [`Session`]: the handshake, raw mode, surfaces, flow control, blobs,
 //!    event routing, recording and a clean exit.
 //! 6. [`print`], [`ask`] and [`plain`]: one-call helpers and the plain-text
@@ -24,16 +24,16 @@
 //!
 //! # Example
 //! ```no_run
-//! use tern_sdk::{PrintOptions, ui, ui::View};
+//! use tsp_sdk::{PrintOptions, ui, ui::View};
 //!
 //! let view: View = View::new().main([ui::card().head("Deploy").status(ui::Status::Done).child(
 //! 	ui::kv()
 //! 		.item("service", "api-gateway")
 //! 		.item("region", "eu-west-1"),
 //! )]);
-//! // A native card in Tern; plain text anywhere else.
-//! tern_sdk::print(view, PrintOptions::new())?;
-//! # Ok::<(), tern_sdk::Error>(())
+//! // A native card in a TSP host; plain text anywhere else.
+//! tsp_sdk::print(view, PrintOptions::new())?;
+//! # Ok::<(), tsp_sdk::Error>(())
 //! ```
 
 #[cfg(any(unix, windows))]

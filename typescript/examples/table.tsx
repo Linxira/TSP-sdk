@@ -1,6 +1,6 @@
 /** `print`: the current directory as a `table`, sizes right-aligned in a mono column. */
 import { readdirSync, statSync } from 'node:fs';
-import { print } from '@stencil-hq/tern';
+import { print } from '@linxiraos/tsp';
 
 /** A byte count as `312`, `2.1K`, `14M`. */
 function human(bytes: number): string {

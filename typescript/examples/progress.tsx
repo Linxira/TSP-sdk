@@ -2,7 +2,7 @@
  * A `flow` surface: a running card with a spinner and an elapsed timer, log
  * lines streamed into it, a progress bar, then done.
  */
-import { bar, connect } from '@stencil-hq/tern';
+import { bar, connect } from '@linxiraos/tsp';
 
 const steps = ['Resolving', 'Fetching', 'Compiling', 'Linking', 'Testing', 'Packaging'];
 const STEP_MS = 450;
@@ -37,7 +37,7 @@ if (!session) {
    const view = (done: number, took?: number) => (
       <card
          key="build"
-         head="Building tern-sdk"
+         head="Building tsp-sdk"
          status={took === undefined ? 'running' : 'done'}
          tone={took === undefined ? 'accent' : 'success'}
       >
