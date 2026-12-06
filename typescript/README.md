@@ -150,7 +150,7 @@ Each layer is usable without the ones above it.
 | Layer | Module | What |
 | --- | --- | --- |
 | Wire | `wire.ts` | Constants (`KINDS`, `TEXT_KINDS`, features, limits), typed messages both ways, `encodeMessage`/`encodeJson` (chunking at the APC limit), `encodeBlob`, `decodeEvent`/`decodeReply` |
-| Input | `input.ts`, `keys.ts` | `InputParser` splits replies, events and DA1 answers out of the pty input; `KeyDecoder` turns key bytes into `Key`s (legacy xterm, kitty `CSI u`, bracketed paste) |
+| Input | `input.ts`, `keys.ts` | `InputParser` splits replies, events and DA1 answers out of the pty input; a bracketed paste is user input unless an explicit `transportNonce` authenticates host messages inside it. `KeyDecoder` turns key bytes into `Key`s (legacy xterm, kitty `CSI u`, bracketed paste) |
 | Nodes | `nodes.ts`, `props.ts`, `ui.ts`, `jsx-runtime.ts` | `Node`, `span()`, typed props by kind, `ui.<kind>(props, …children)`, `html.<tag>`, untyped `node(kind, props, children)`, TSX |
 | Reconcile | `reconcile.ts` | `View.from(view)` and `view.ops(next, surface)`: the host's plugin diff with ids derived from keys and positions |
 | Session | `session.ts`, `surface.ts` | `connect`, raw mode, modes, surfaces, credit flow control, blobs, input loop, recording, clean exit |
@@ -207,7 +207,7 @@ Nodes carry handlers instead of naming actions by hand:
 | `onMenu={{ rerun: fn }}` | a context-menu pick (names join `actions.menu`) |
 | `onHold={{ copy: fn }}` | a hold-menu pick on a phone (names join `actions.hold`) |
 | `onAction={{ name: fn }}` | `action` events with that `act` |
-| `onToggle`, `onSelect`, `onActivate`, `onChange`, `onComment`, `onUncomment`, `onEditing`, `onFocus`, `onEdit`, `onUndo`, `onSend` | those events |
+| `onToggle`, `onSelect`, `onActivate`, `onChange`, `onComment`, `onUncomment`, `onEditing`, `onFocus`, `onEdit`, `onUndo`, `onSend`, `onPaste` | those events |
 
 `toggle` carries `collapsed` (a fold) or `open` (a menu, a select, a trace
 step, with the menu or step as `item`). `action` and `change` carry the
@@ -223,6 +223,14 @@ anything is yielded; a handled event is consumed, everything else reaches
 `for await (const input of session)` as `{ type: 'event', event }`, and keys
 as `{ type: 'key', key }`. A handler that throws rejects the next read.
 
+A `key` event from a `zeta-input` host carries `seq`, a normalized terminal
+key sequence. The session decodes it and yields every key in order, each as
+`{ type: 'key', key, sf }`. A `paste` event carries the explicit user paste
+as non-empty `text`; an empty paste is a host renderer bug and is not a valid
+event. `paste` events are not a way to smuggle key input: the host sends
+them for a field, and `InputParser` never turns bracketed-paste bytes into
+events without the transport nonce described below.
+
 Named click/double-click actions such as `sort=name` match both the event's
 `act` and `value`. `open({forwardActions: ['submit']})` also yields those
 actions after their node handlers run; `ask` uses this so a handled submit
@@ -230,8 +238,24 @@ still answers the question.
 
 Input is asynchronous (no caller poll timeout). Undecided prefixes flush
 after 30 ms without input. Incomplete key sequences are dropped, but a
-bracketed paste waits for its terminator across idle flushes. Printable
-Unicode is preserved; unmapped kitty functional codes are dropped.
+bracketed paste waits for its terminator across idle flushes, and an
+undecided authenticated transport prefix is held rather than released as
+keys. Printable Unicode is preserved; unmapped kitty functional codes are
+dropped.
+
+Bracketed paste is user input, not a trusted channel. Pasted bytes are only
+decoded as a `paste` key: they never become TSP events or run node handlers.
+A host that must tunnel TSP through a bracketed paste (a Windows `ConPTY`
+host does) authenticates the transport with a per-session nonce. The program
+passes that secret as `connect({ transportNonce })` (or
+`new InputParser({ transportNonce })`); the host and program share it out of
+band, for example through the environment or the host's launch options. Each
+tunnelled message starts with `ESC ] 877;tsp;<nonce>;` inside the paste,
+followed by `<verb>[;key=value…];<body>` and ST or BEL, and the paste ends
+with `ESC [ 201 ~`. The nonce is printable ASCII without `;` and should be
+at least 16 random bytes so a user cannot guess it. Without a configured
+nonce, no TSP is parsed from a bracketed paste at all. Treat every pasted
+byte as untrusted.
 
 ### Keys
 

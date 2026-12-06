@@ -1,7 +1,9 @@
 /**
  * The input layer's stream parser: splits TSP replies, events and DA1
  * answers out of the pty's input and passes every other byte through as key
- * bytes.
+ * bytes. A bracketed paste is user input and is never parsed as TSP unless
+ * the caller configured {@link InputParserOptions.transportNonce} and the
+ * host authenticated its tunnelled messages with it.
  */
 import {
    concatBytes,
@@ -22,15 +24,52 @@ export type InputItem =
 
 /** A TSP message longer than this is dropped. */
 export const MAX_INPUT_MESSAGE = 32 * 1024 * 1024;
+/** How many chunked messages may wait for their next chunk at once. */
+const MAX_CHUNKS = 8;
 
 const ESC = 0x1b;
 const BEL = 0x07;
 const APC_TSP = [0x74, 0x73, 0x70, 0x3b];
 const OSC_TSP = [0x38, 0x37, 0x37, 0x3b, 0x74, 0x73, 0x70, 0x3b];
+const OSC_TSP_START = [ESC, 0x5d, ...OSC_TSP];
 const PASTE_START = [ESC, 0x5b, 0x32, 0x30, 0x30, 0x7e];
 const PASTE_END = [ESC, 0x5b, 0x32, 0x30, 0x31, 0x7e];
 const EMPTY = new Uint8Array();
 const decoder = new TextDecoder();
+const encoder = new TextEncoder();
+
+/** How an {@link InputParser} decodes host messages tunnelled through a bracketed paste. */
+export interface InputParserOptions {
+   /**
+    * A per-session secret shared with the host. When set, a bracketed paste
+    * that starts with `ESC ] 877;tsp;<nonce>;` is a host transport and its
+    * messages are parsed; every other paste is user input and never parsed.
+    * When unset or empty, no TSP message is ever parsed from a bracketed
+    * paste: pasted bytes can only become a `paste` key.
+    *
+    * The nonce is printable ASCII without `;`, and should be at least 16
+    * random bytes so a user cannot guess and paste it.
+    */
+   readonly transportNonce?: string;
+}
+
+/** The prefix an authenticated transport paste starts with, or `null` when disabled. */
+function transportPrefix(nonce: string): Uint8Array | null {
+   if (nonce.length === 0) return null;
+   const bytes = encoder.encode(nonce);
+   for (const byte of bytes) {
+      if (byte < 0x21 || byte > 0x7e || byte === 0x3b)
+         throw new RangeError('transportNonce must be printable ASCII without `;`');
+   }
+   return concatBytes([Uint8Array.from(OSC_TSP_START), bytes, Uint8Array.of(0x3b)]);
+}
+
+/** Whether `bytes` is a proper prefix of `PASTE_START` past the lone ESC. */
+function pastePrefix(bytes: Uint8Array): boolean {
+   if (bytes.length < 2 || bytes.length >= PASTE_START.length) return false;
+   for (let i = 0; i < bytes.length; i++) if (bytes[i] !== PASTE_START[i]) return false;
+   return true;
+}
 
 /** A TSP message being collected up to its terminator. */
 interface Collecting {
@@ -82,7 +121,7 @@ type Escape =
    | { readonly kind: 'tsp'; readonly start: number };
 
 /** Matches `prefix` at `at`: the bytes after it, `need` when cut short, or -1 on a mismatch. */
-function matchPrefix(bytes: Uint8Array, at: number, prefix: readonly number[]): number | 'need' {
+function matchPrefix(bytes: Uint8Array, at: number, prefix: ArrayLike<number>): number | 'need' {
    for (let k = 0; k < prefix.length; k++) {
       const b = bytes[at + k];
       if (b === undefined) return 'need';
@@ -132,6 +171,19 @@ export class InputParser {
    #message: Collecting | null = null;
    /** Inside a bracketed paste: bytes pass through until its end. */
    #paste = false;
+   /** The authenticated transport prefix, or `null` when pastes are never parsed. */
+   #open: Uint8Array | null;
+   /** Inside a paste this parser authenticated as the host's transport. */
+   #transport = false;
+   /** A paste start whose authenticated prefix is still incomplete. */
+   #maybe = false;
+   /** Chunked `c`/`m=1` messages being reassembled, oldest first. */
+   #chunks = new Map<string, { verb: string; parts: Uint8Array[]; size: number }>();
+
+   /** A `transportNonce` turns authenticated host transport in pastes on; without it, pastes are user input only. */
+   constructor(options: InputParserOptions = {}) {
+      this.#open = transportPrefix(options.transportNonce ?? '');
+   }
 
    /** Whether bytes are held back (a flush would release some, or a message is open). */
    get pending(): boolean {
@@ -142,6 +194,7 @@ export class InputParser {
    feed(data: Uint8Array): InputItem[] {
       const bytes = this.#held.length > 0 ? concatBytes([this.#held, data]) : data;
       this.#held = EMPTY;
+      this.#maybe = false;
       const out: InputItem[] = [];
       let keys = 0;
       let i = 0;
@@ -153,6 +206,33 @@ export class InputParser {
             const end = this.#collect(bytes, i, out);
             i = end;
             keys = end;
+            continue;
+         }
+         if (this.#transport) {
+            const esc = bytes.indexOf(ESC, i);
+            if (esc < 0) return out;
+            i = esc;
+            const end = matchPrefix(bytes, i, PASTE_END);
+            if (end === 'need') {
+               this.#held = bytes.slice(i);
+               return out;
+            }
+            if (end >= 0) {
+               this.#transport = false;
+               keys = i = end;
+               continue;
+            }
+            const start = this.#open === null ? -1 : matchPrefix(bytes, i, this.#open);
+            if (start === 'need') {
+               this.#held = bytes.slice(i);
+               return out;
+            }
+            if (start >= 0) {
+               this.#message = { parts: [], size: 0, esc: false };
+               keys = i = start;
+               continue;
+            }
+            i += 1;
             continue;
          }
          if (this.#paste) {
@@ -178,10 +258,27 @@ export class InputParser {
             case 'pass':
                i = found.end;
                break;
-            case 'paste':
+            case 'paste': {
+               if (this.#open !== null) {
+                  const transport = matchPrefix(bytes, found.end, this.#open);
+                  if (transport === 'need') {
+                     pass(esc);
+                     this.#maybe = true;
+                     this.#held = bytes.slice(esc);
+                     return out;
+                  }
+                  if (transport >= 0) {
+                     pass(esc);
+                     this.#transport = true;
+                     this.#message = { parts: [], size: 0, esc: false };
+                     i = keys = transport;
+                     continue;
+                  }
+               }
                i = found.end;
                this.#paste = true;
                break;
+            }
             case 'da1':
                pass(esc);
                out.push({ type: 'da1' });
@@ -200,12 +297,35 @@ export class InputParser {
       return out;
    }
 
-   /** Releases held undecided bytes as keys; a TSP message already recognized stays. */
+   /**
+    * Releases held undecided bytes as keys; a TSP message already recognized
+    * stays. An undecided paste or transport prefix is kept for more input and
+    * partial chunk reassembly is dropped, so neither can reach the keyboard
+    * decoder as stray bytes.
+    */
    flush(): InputItem[] {
-      if (this.#paste || this.#held.length === 0) return [];
+      this.#chunks.clear();
+      if (
+         this.#paste ||
+         this.#transport ||
+         this.#maybe ||
+         this.#held.length === 0 ||
+         pastePrefix(this.#held)
+      )
+         return [];
       const bytes = this.#held;
       this.#held = EMPTY;
       return [{ type: 'keys', bytes }];
+   }
+
+   /** Drops all partial state, including an open paste and chunk map; a closing session calls this. */
+   reset(): void {
+      this.#held = EMPTY;
+      this.#message = null;
+      this.#paste = false;
+      this.#transport = false;
+      this.#maybe = false;
+      this.#chunks.clear();
    }
 
    /** Collects message bytes from `i`; returns where scanning resumes. */
@@ -264,9 +384,43 @@ export class InputParser {
       if (!msg || msg.size > MAX_INPUT_MESSAGE) return;
       const split = splitMessage(concatBytes(msg.parts));
       if (!split || (split.verb !== 'r' && split.verb !== 'e')) return;
+      let payload = split.body;
+      const id = split.params.find(([key]) => key === 'c')?.[1];
+      if (id !== undefined) {
+         let chunk = this.#chunks.get(id);
+         if (chunk !== undefined && chunk.verb !== split.verb) {
+            this.#chunks.delete(id);
+            chunk = undefined;
+         }
+         chunk ??= { verb: split.verb, parts: [], size: 0 };
+         if (chunk.size + payload.length <= MAX_INPUT_MESSAGE) {
+            chunk.size += payload.length;
+            chunk.parts.push(payload);
+         } else {
+            chunk.size = MAX_INPUT_MESSAGE + 1;
+            chunk.parts = [];
+         }
+         if (split.params.some(([key, value]) => key === 'm' && value === '1')) {
+            if (chunk.size > MAX_INPUT_MESSAGE) {
+               this.#chunks.delete(id);
+               return;
+            }
+            if (!this.#chunks.has(id)) {
+               if (this.#chunks.size >= MAX_CHUNKS) {
+                  const oldest = this.#chunks.keys().next().value;
+                  if (oldest !== undefined) this.#chunks.delete(oldest);
+               }
+               this.#chunks.set(id, chunk);
+            }
+            return;
+         }
+         this.#chunks.delete(id);
+         if (chunk.size > MAX_INPUT_MESSAGE) return;
+         payload = concatBytes(chunk.parts);
+      }
       let body: unknown;
       try {
-         body = JSON.parse(decoder.decode(split.body));
+         body = JSON.parse(decoder.decode(payload));
       } catch {
          return;
       }

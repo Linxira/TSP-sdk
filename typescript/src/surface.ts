@@ -295,6 +295,10 @@ export class Surface implements AsyncDisposable {
             const fn = handlers.onSend;
             return fn && (() => fn(event));
          }
+         case 'paste': {
+            const fn = handlers.onPaste;
+            return fn && (() => fn(event));
+         }
          default:
             return undefined;
       }

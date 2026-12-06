@@ -14,6 +14,7 @@ import type {
    FocusEvent,
    Json,
    JsonObject,
+   PasteEvent,
    RangeEvent,
    SelectEvent,
    SendEvent,
@@ -50,6 +51,7 @@ export interface Handlers {
    readonly onEdit?: Handler<EditEvent>;
    readonly onUndo?: Handler<UndoEvent>;
    readonly onSend?: Handler<SendEvent>;
+   readonly onPaste?: Handler<PasteEvent>;
 }
 
 /** A wire node without an id: kind, props, children. */
@@ -269,6 +271,9 @@ function takeHandler(handlers: Mutable<Handlers>, key: string, value: unknown): 
          return true;
       case 'onSend':
          if (isHandler<SendEvent>(value)) handlers.onSend = value;
+         return true;
+      case 'onPaste':
+         if (isHandler<PasteEvent>(value)) handlers.onPaste = value;
          return true;
       default:
          return false;

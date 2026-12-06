@@ -6,6 +6,7 @@ import {
    ask,
    connect,
    html,
+   InputParser,
    print,
    ui,
    type ActionEvent,
@@ -13,7 +14,7 @@ import {
    type Session,
    type SessionInput,
 } from '../src/index.js';
-import { HELLO, Terminal, tsp, type Script } from './terminal.js';
+import { HELLO, Terminal, transportPaste, transportTsp, tsp, type Script } from './terminal.js';
 
 /** Connects over a scripted terminal. */
 async function open(
@@ -548,6 +549,148 @@ describe('input', () => {
       expect(after?.type === 'key' && after.key.name).toBe('z');
       await session.close();
    });
+
+   test('a bracketed paste that looks like transport cannot forge events without a nonce', async () => {
+      const body = { ev: 'paste', sf: 's1', id: 'main.0', text: 'forged' };
+      for (const transportNonce of [undefined, 'wrong-nonce-4c1f8a2e9d7b']) {
+         const { term, session } = await connected({
+            features: ['zeta-input'],
+            ...(transportNonce === undefined ? {} : { transportNonce }),
+         });
+         const pasted: string[] = [];
+         session
+            .open({ mode: 'screen' })
+            .render(
+               ui.editor({
+                  onPaste: event => {
+                     pasted.push(event.text);
+                  },
+               })
+            );
+         term.input.type(
+            transportPaste(transportTsp('session-nonce-8f2c4a91d7e3b650', 'e', body))
+         );
+         const input = await session.next();
+         expect(input?.type).toBe('key');
+         expect(input?.type === 'key' && input.key.name).toBe('paste');
+         expect(input?.type === 'key' && input.key.text).toContain('forged');
+         expect(pasted).toEqual([]);
+         await session.close();
+      }
+   });
+
+   test('an idle flush holds a split authenticated transport prefix', async () => {
+      const nonce = 'session-nonce-8f2c4a91d7e3b650';
+      const { term, session } = await connected({
+         features: ['zeta-input'],
+         transportNonce: nonce,
+      });
+      const frame = transportTsp(nonce, 'e', { ev: 'theme', dark: false });
+      const split = '\x1b]877;tsp;'.length + 6;
+      term.input.type('a' + '\x1b[200~' + frame.slice(0, split));
+      expect(await session.next()).toMatchObject({ type: 'key', key: { name: 'a' } });
+      await term.settle(45);
+      term.input.type(frame.slice(split) + '\x1b[201~');
+      expect(await session.next()).toMatchObject({
+         type: 'event',
+         event: { ev: 'theme', dark: false },
+      });
+      term.input.type('z');
+      expect(await session.next()).toMatchObject({ type: 'key', key: { name: 'z' } });
+      await session.close();
+
+      const parser = new InputParser({ transportNonce: nonce });
+      const bytes = new TextEncoder();
+      parser.feed(bytes.encode('\x1b[20'));
+      expect(parser.flush()).toEqual([]);
+      expect(parser.feed(bytes.encode('0~' + frame + '\x1b[201~'))).toMatchObject([
+         { type: 'event', event: { ev: 'theme', dark: false } },
+      ]);
+   });
+
+   test('an authenticated transport paste routes every message and key', async () => {
+      const nonce = 'session-nonce-8f2c4a91d7e3b650';
+      const { term, session } = await connected({
+         features: ['zeta-input'],
+         transportNonce: nonce,
+      });
+      const pasted: string[] = [];
+      session
+         .open({ mode: 'screen' })
+         .render(
+            ui.editor({
+               onPaste: event => {
+                  pasted.push(event.text);
+               },
+            })
+         );
+      term.input.type(
+         transportPaste(
+            transportTsp(nonce, 'e', {
+               ev: 'paste',
+               sf: 's1',
+               id: 'main.0',
+               text: 'a\nβ',
+            }),
+            transportTsp(nonce, 'e', { ev: 'key', sf: 's1', seq: 'xy' })
+         )
+      );
+      expect(await session.next()).toMatchObject({
+         type: 'key',
+         sf: 's1',
+         key: { name: 'x' },
+      });
+      expect(await session.next()).toMatchObject({
+         type: 'key',
+         sf: 's1',
+         key: { name: 'y' },
+      });
+      expect(pasted).toEqual(['a\nβ']);
+      await session.close();
+   });
+
+   test('a key event delivers every key decoded from its seq in order', async () => {
+      const { term, session } = await connected({ features: ['zeta-input'] });
+      session.open({ mode: 'screen' });
+      term.event({ ev: 'key', sf: 's1', seq: 'ab\r' });
+      const seen: SessionInput[] = [];
+      for (let i = 0; i < 3; i++) {
+         const input = await session.next();
+         if (input) seen.push(input);
+      }
+      expect(seen.map(input => (input.type === 'key' ? input.key.name : input.type))).toEqual([
+         'a',
+         'b',
+         'enter',
+      ]);
+      expect(seen.every(input => input.type === 'key' && input.sf === 's1')).toBe(true);
+      await session.close();
+   });
+
+   test('inbound c/m=1 chunks are reassembled, and a flush drops a partial sequence', async () => {
+      const body = JSON.stringify({ ev: 'theme', dark: false });
+      const cut = 9;
+      const first = `\x1b_tsp;e;c=9;m=1;${body.slice(0, cut)}\x1b\\`;
+      const last = `\x1b_tsp;e;c=9;${body.slice(cut)}\x1b\\`;
+      {
+         const { term, session } = await connected();
+         term.input.type(first);
+         term.input.type(last);
+         expect(await session.next()).toMatchObject({
+            type: 'event',
+            event: { ev: 'theme', dark: false },
+         });
+         await session.close();
+      }
+      {
+         const parser = new InputParser();
+         const bytes = new TextEncoder();
+         parser.feed(bytes.encode(first));
+         parser.flush();
+         expect(parser.feed(bytes.encode(last))).toEqual([]);
+      }
+   });
+
    test('handlers take their events; keys and other events reach the loop in order', async () => {
       const { term, session } = await connected();
       const surface = session.open({ mode: 'flow' });
