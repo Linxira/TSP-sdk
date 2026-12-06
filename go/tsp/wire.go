@@ -20,9 +20,38 @@ const (
 	// DefaultCredits is how many frames may be unacknowledged, until the
 	// hello reply says otherwise.
 	DefaultCredits = 2
-	// MaxBlob is the largest blob, decoded, that the host accepts.
-	MaxBlob = 16 << 20
+	// MaxBlob is the largest blob, decoded, that the Zeta host accepts.
+	MaxBlob = 2 << 20
+	// MaxMessage is the largest framed message, chunks included, that the
+	// Zeta host accepts. A larger message is dropped before it is read.
+	MaxMessage = 4 << 20
 )
+
+// Framing is how a session frames the TSP messages it sends.
+type Framing string
+
+const (
+	// FramingAPC is APC framing: ESC _ tsp;… ESC \. It is the protocol's
+	// native framing and the one a Tern pane keeps.
+	FramingAPC Framing = "apc"
+	// FramingOSC is OSC 877 framing: ESC ] 877;tsp;… ESC \. ConPTY drops
+	// APC from a child's output, so Windows and WSL local panes need this.
+	FramingOSC Framing = "osc"
+)
+
+const (
+	apcPrefix = "\x1b_tsp;"
+	oscPrefix = "\x1b]877;tsp;"
+	stTerm    = "\x1b\\"
+)
+
+// framingPrefix is the opener framing writes before a verb.
+func framingPrefix(framing Framing) string {
+	if framing == FramingOSC {
+		return oscPrefix
+	}
+	return apcPrefix
+}
 
 // Node kinds of the TSP vocabulary.
 const (
@@ -372,11 +401,19 @@ func Chunks(body []byte, limit int) [][]byte {
 }
 
 // Encode frames body as one TSP message of verb with params, chunked with
-// chunk id chunk when body is over limit.
+// chunk id chunk when body is over limit. It uses APC framing; use
+// EncodeWith to choose OSC 877 for a ConPTY host.
 func Encode(verb string, params []Param, body []byte, limit int, chunk string) []byte {
+	return EncodeWith(FramingAPC, verb, params, body, limit, chunk)
+}
+
+// EncodeWith frames body as one TSP message of verb with params in framing,
+// chunked with chunk id chunk when body is over limit.
+func EncodeWith(framing Framing, verb string, params []Param, body []byte, limit int, chunk string) []byte {
 	var out bytes.Buffer
+	prefix := framingPrefix(framing)
 	head := func(params []Param) {
-		out.WriteString("\x1b_tsp;")
+		out.WriteString(prefix)
 		out.WriteString(verb)
 		out.WriteByte(';')
 		for _, p := range params {
@@ -389,7 +426,7 @@ func Encode(verb string, params []Param, body []byte, limit int, chunk string) [
 	if len(body) <= limit {
 		head(params)
 		out.Write(body)
-		out.WriteString("\x1b\\")
+		out.WriteString(stTerm)
 		return out.Bytes()
 	}
 	pieces := Chunks(body, limit)
@@ -404,13 +441,47 @@ func Encode(verb string, params []Param, body []byte, limit int, chunk string) [
 		}
 		head(ps)
 		out.Write(piece)
-		out.WriteString("\x1b\\")
+		out.WriteString(stTerm)
 	}
 	return out.Bytes()
 }
 
-// ErrBlobTooLarge is returned for a blob over MaxBlob bytes.
-var ErrBlobTooLarge = errors.New("tsp: blob over 16 MiB")
+// BlobProfile is a host's blob limits. The Zeta host uses
+// DefaultBlobProfile; a larger profile fits only a host that accepts it.
+type BlobProfile struct {
+	// MaxBlob is the largest blob accepted, in decoded bytes.
+	MaxBlob int
+	// MaxMessage is the largest framed message accepted, in bytes. A blob's
+	// base64 upload, headers and terminator all count against it.
+	MaxMessage int
+}
+
+// DefaultBlobProfile returns the Zeta host profile: single blobs of at most
+// 2 MiB inside messages of at most 4 MiB.
+func DefaultBlobProfile() BlobProfile {
+	return BlobProfile{MaxBlob: MaxBlob, MaxMessage: MaxMessage}
+}
+
+// resolved fills a zero or negative limit with the default.
+func (p BlobProfile) resolved() BlobProfile {
+	if p.MaxBlob <= 0 {
+		p.MaxBlob = MaxBlob
+	}
+	if p.MaxMessage <= 0 {
+		p.MaxMessage = MaxMessage
+	}
+	return p
+}
+
+// Errors a send reports when the host would drop the message.
+var (
+	// ErrBlobTooLarge is returned for a blob over the profile's MaxBlob bytes.
+	ErrBlobTooLarge = errors.New("tsp: blob over the host limit")
+	// ErrMessageTooLarge is returned when a framed message would exceed the
+	// profile's MaxMessage bytes. The host drops such a message before it is
+	// read, so the SDK reports the failure instead of claiming a send.
+	ErrMessageTooLarge = errors.New("tsp: message over the host limit")
+)
 
 // BlobID is the id of data: the lowercase hex SHA-256 of its bytes.
 func BlobID(data []byte) string {
@@ -419,22 +490,48 @@ func BlobID(data []byte) string {
 }
 
 // EncodeBlob frames data as a b message with its optional mime and returns
-// the blob's id. The id is not sent: the host hashes the bytes itself.
+// the blob's id. The id is not sent: the host hashes the bytes itself. It
+// uses the default Zeta profile and APC framing.
 func EncodeBlob(data []byte, mime string, limit int, chunk string) ([]byte, string, error) {
-	if len(data) > MaxBlob {
-		return nil, "", ErrBlobTooLarge
+	return EncodeBlobWith(FramingAPC, DefaultBlobProfile(), data, mime, limit, chunk)
+}
+
+// EncodeBlobWith frames data as a b message in framing under profile and
+// returns the blob's id. It returns ErrBlobTooLarge or ErrMessageTooLarge
+// before producing a message the host would silently drop.
+func EncodeBlobWith(framing Framing, profile BlobProfile, data []byte, mime string, limit int, chunk string) ([]byte, string, error) {
+	out, _, id, err := encodeBlob(framing, profile, data, mime, limit, chunk)
+	return out, id, err
+}
+
+// encodeBlob frames a blob and also returns its encoded body for recording.
+func encodeBlob(framing Framing, profile BlobProfile, data []byte, mime string, limit int, chunk string) ([]byte, []byte, string, error) {
+	profile = profile.resolved()
+	if len(data) > profile.MaxBlob {
+		return nil, nil, "", ErrBlobTooLarge
 	}
 	id := BlobID(data)
 	var params []Param
 	if mime != "" {
 		params = append(params, Param{"mime", mime})
 	}
-	body := []byte(encodeBase64(data))
-	return Encode(VerbBlob, params, body, limit, chunk), id, nil
+	header := len(framingPrefix(framing)) + len(VerbBlob) + 1
+	for _, p := range params {
+		header += len(p.Key) + 1 + len(p.Value) + 1
+	}
+	if header+encodedBase64Len(len(data))+len(stTerm) > profile.MaxMessage {
+		return nil, nil, "", ErrMessageTooLarge
+	}
+	body := base64.StdEncoding.AppendEncode(nil, data)
+	out := EncodeWith(framing, VerbBlob, params, body, limit, chunk)
+	if len(out) > profile.MaxMessage {
+		return nil, nil, "", ErrMessageTooLarge
+	}
+	return out, body, id, nil
 }
 
-// encodeBase64 is data in standard base64.
-func encodeBase64(data []byte) string { return base64.StdEncoding.EncodeToString(data) }
+// encodedBase64Len is the length of data in standard base64.
+func encodedBase64Len(n int) int { return (n + 2) / 3 * 4 }
 
 // Message is one TSP message split into verb, parameters and body.
 type Message struct {

@@ -3,10 +3,12 @@ package tsp
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -68,6 +70,13 @@ type Options struct {
 	Features []string
 	// Timeout is how long to wait for the hello reply (default 1 s).
 	Timeout time.Duration
+	// Framing is how messages are sent to the host. Zero auto-detects: APC
+	// in a real Tern pane, OSC 877 behind ConPTY (Windows or WSL), and APC
+	// elsewhere. Inbound input accepts every framing regardless.
+	Framing Framing
+	// BlobProfile overrides the host's blob limits. Zero uses
+	// DefaultBlobProfile, the Zeta host's 2 MiB blob and 4 MiB message limits.
+	BlobProfile BlobProfile
 	// In is the pty's input (default os.Stdin).
 	In io.Reader
 	// Out is the pty's output (default os.Stdout).
@@ -118,10 +127,12 @@ func (c Caps) HasFeature(feature string) bool { return slices.Contains(c.Feature
 // except that one goroutine at a time reads input (Next or Run). Always
 // Close it, typically with defer.
 type Session struct {
-	opts    Options
-	out     io.Writer
-	restore func() error
-	rec     *recorder
+	opts        Options
+	out         io.Writer
+	restore     func() error
+	rec         *recorder
+	framing     Framing
+	blobProfile BlobProfile
 
 	// mu guards everything below it up to inMu, and every write to out.
 	mu       sync.Mutex
@@ -186,6 +197,28 @@ func probe(getenv func(string) string, run func(args ...string) (string, error))
 	return tmuxPane, true
 }
 
+// DefaultFraming is the output framing Connect chooses when Options.Framing
+// is empty. It reads the process environment and OS.
+func DefaultFraming() Framing { return defaultFraming(os.Getenv, runtime.GOOS) }
+
+// defaultFraming picks the output framing a session uses when Options.Framing
+// is empty. A real Tern pane bundles its own ConPTY and passes APC through;
+// Zeta Terminal builds keep OSC 877 there. Every other local Windows or WSL
+// pane sits behind stock ConPTY, which drops APC from a child's output.
+func defaultFraming(getenv func(string) string, goos string) Framing {
+	program := strings.ToLower(getenv("TERM_PROGRAM"))
+	zeta := getenv("ZETA_TERMINAL") == "1" || program == "zetaterm" ||
+		((program == "waveterm" || program == "tern") && strings.Contains(strings.ToLower(getenv("WAVETERM")), "zeta"))
+	if program == "tern" && !zeta {
+		return FramingAPC
+	}
+	conpty := goos == "windows" || goos == "linux" && (getenv("WSL_DISTRO_NAME") != "" || getenv("WSL_INTEROP") != "")
+	if conpty {
+		return FramingOSC
+	}
+	return FramingAPC
+}
+
 // Connect detects the host and says hello. It returns ErrUnsupported (and
 // leaves the terminal as it was) when TSP is not available. Inside tmux it
 // sends hello without DA1 (tmux answers DA1 itself) and turns the pane's
@@ -196,6 +229,13 @@ func Connect(ctx context.Context, opts Options) (*Session, error) {
 	}
 	if opts.Out == nil {
 		opts.Out = os.Stdout
+	}
+	framing := opts.Framing
+	if framing == "" {
+		framing = defaultFraming(os.Getenv, runtime.GOOS)
+	}
+	if framing != FramingAPC && framing != FramingOSC {
+		return nil, fmt.Errorf("tsp: unknown framing %q", framing)
 	}
 	in, inFile := opts.In.(*os.File)
 	out, outFile := opts.Out.(*os.File)
@@ -241,18 +281,20 @@ func Connect(ctx context.Context, opts Options) (*Session, error) {
 		}
 	}
 	s := &Session{
-		opts:       opts,
-		out:        opts.Out,
-		cancelRead: cancelRead,
-		caps:       Caps{APC: DefaultAPC, Credits: DefaultCredits},
-		surfaces:   map[string]*Surface{},
-		sent:       map[string]bool{},
-		notify:     make(chan struct{}, 1),
-		handshake:  make(chan *HelloReply, 1),
-		done:       make(chan struct{}),
-		readerDone: make(chan struct{}),
-		tmuxPane:   tmuxPane,
-		runTmux:    runTmux,
+		opts:        opts,
+		out:         opts.Out,
+		framing:     framing,
+		blobProfile: opts.BlobProfile.resolved(),
+		cancelRead:  cancelRead,
+		caps:        Caps{APC: DefaultAPC, Credits: DefaultCredits},
+		surfaces:    map[string]*Surface{},
+		sent:        map[string]bool{},
+		notify:      make(chan struct{}, 1),
+		handshake:   make(chan *HelloReply, 1),
+		done:        make(chan struct{}),
+		readerDone:  make(chan struct{}),
+		tmuxPane:    tmuxPane,
+		runTmux:     runTmux,
 	}
 	s.mu.Lock()
 	if opts.MakeRaw == nil {
@@ -605,6 +647,23 @@ func (s *Session) Caps() Caps {
 	return s.caps
 }
 
+// Framing returns how the session frames the messages it sends.
+func (s *Session) Framing() Framing {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.framing == FramingOSC {
+		return FramingOSC
+	}
+	return FramingAPC
+}
+
+// BlobProfile returns the host's effective blob limits.
+func (s *Session) BlobProfile() BlobProfile {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.blobProfile.resolved()
+}
+
 // sendLocked writes one message (chunked as the terminal asks) followed by
 // trailer, and records it. The caller holds mu.
 func (s *Session) sendLocked(verb string, params []Param, body []byte, trailer string) error {
@@ -614,8 +673,14 @@ func (s *Session) sendLocked(verb string, params []Param, body []byte, trailer s
 	if len(body) > s.caps.APC {
 		s.chunks++
 	}
-	out := Encode(verb, params, body, s.caps.APC, chunkID(s.chunks))
+	out := EncodeWith(s.framing, verb, params, body, s.caps.APC, chunkID(s.chunks))
 	out = append(out, trailer...)
+	return s.writeEncodedLocked(verb, params, body, out)
+}
+
+// writeEncodedLocked records and writes one already-framed message. The
+// caller holds mu.
+func (s *Session) writeEncodedLocked(verb string, params []Param, body, out []byte) error {
 	if verb == VerbBlob {
 		s.rec.recordString("out", verb, params, string(body))
 	} else {
@@ -645,23 +710,35 @@ func (s *Session) sendJSON(verb string, v any) error {
 	return s.sendLocked(verb, nil, body, "")
 }
 
-// Blob sends data once per session and returns its id for image nodes.
+// Blob sends data once per session and returns its id for image nodes. It
+// returns ErrBlobTooLarge or ErrMessageTooLarge when the host's profile would
+// make it drop the upload, before writing anything.
 func (s *Session) Blob(data []byte, mime string) (string, error) {
-	if len(data) > MaxBlob {
+	profile := s.BlobProfile()
+	if len(data) > profile.MaxBlob {
 		return "", ErrBlobTooLarge
 	}
 	id := BlobID(data)
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.closed {
+		return "", ErrClosed
+	}
 	if s.sent[id] {
 		return id, nil
+	}
+	if encodedBase64Len(len(data)) > s.caps.APC {
+		s.chunks++
 	}
 	var params []Param
 	if mime != "" {
 		params = append(params, Param{"mime", mime})
 	}
-	body := []byte(encodeBase64(data))
-	if err := s.sendLocked(VerbBlob, params, body, ""); err != nil {
+	out, body, _, err := encodeBlob(s.framing, profile, data, mime, s.caps.APC, chunkID(s.chunks))
+	if err != nil {
+		return "", err
+	}
+	if err := s.writeEncodedLocked(VerbBlob, params, body, out); err != nil {
 		return "", err
 	}
 	s.sent[id] = true

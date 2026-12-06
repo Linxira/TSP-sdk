@@ -28,6 +28,7 @@ type fakeTerm struct {
 	input  chan string
 	mu     sync.Mutex
 	raw    bytes.Buffer
+	first  string
 	rawOn  atomic.Int32
 	order  []string
 	orderM sync.Mutex
@@ -76,36 +77,66 @@ func (ft *fakeTerm) note(s string) {
 	ft.orderM.Unlock()
 }
 
-// read parses the program's output into messages and raw bytes.
+// read parses the program's output into messages and raw bytes. It accepts
+// both APC and OSC 877 framing because the default follows the host.
 func (ft *fakeTerm) read() {
 	var buf []byte
 	chunk := make([]byte, 4096)
+	prefixes := []string{apcPrefix, oscPrefix}
 	for {
 		n, err := ft.out.Read(chunk)
 		buf = append(buf, chunk[:n]...)
 		for {
-			i := bytes.Index(buf, []byte("\x1b_tsp;"))
-			if i < 0 {
+			at, prefix := -1, ""
+			for _, p := range prefixes {
+				if i := bytes.Index(buf, []byte(p)); i >= 0 && (at < 0 || i < at) {
+					at, prefix = i, p
+				}
+			}
+			if at < 0 {
 				ft.rawBytes(buf)
 				buf = nil
 				break
 			}
-			ft.rawBytes(buf[:i])
-			end := bytes.Index(buf[i:], []byte("\x1b\\"))
+			ft.rawBytes(buf[:at])
+			buf = buf[at:]
+			end, term := -1, 0
+			for i := len(prefix); i < len(buf); i++ {
+				if buf[i] == 0x07 {
+					end, term = i, 1
+					break
+				}
+				if buf[i] == 0x1b && i+1 < len(buf) && buf[i+1] == '\\' {
+					end, term = i, 2
+					break
+				}
+			}
 			if end < 0 {
-				buf = buf[i:]
 				break
 			}
-			m, _ := SplitMessage(buf[i+6 : i+end])
+			raw := string(buf[:end+term])
+			m, _ := SplitMessage(buf[len(prefix):end])
+			ft.mu.Lock()
+			if ft.first == "" {
+				ft.first = raw
+			}
+			ft.mu.Unlock()
 			ft.note("msg " + m.Verb)
-			ft.msgs <- sent{m.Verb, string(m.Body)}
-			buf = buf[i+end+2:]
+			ft.msgs <- sent{verb: m.Verb, body: string(m.Body)}
+			buf = buf[end+term:]
 		}
 		if err != nil {
 			close(ft.msgs)
 			return
 		}
 	}
+}
+
+// firstFrame is the raw opener of the first message the program wrote.
+func (ft *fakeTerm) firstFrame() string {
+	ft.mu.Lock()
+	defer ft.mu.Unlock()
+	return ft.first
 }
 
 // rawBytes keeps output that is not TSP.
