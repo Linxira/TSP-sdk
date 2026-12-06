@@ -84,7 +84,7 @@ type Input interface {
 
 // Event is a terminal → program e message. Switch on its concrete type:
 // *Ack, *Resize, *Theme, *Motion, *Features, *Visible, *Checkout, *Toggle, *Select, *Activate,
-// *Action, *Change, *Focus, *Edit, *Undo, *Send, *ErrorEvent, *Gone or
+// *Range, *Action, *Change, *Focus, *Edit, *Undo, *Send, *ErrorEvent, *Gone or
 // *UnknownEvent.
 type Event interface {
 	Input
@@ -275,6 +275,15 @@ func itemID(raw json.RawMessage) (string, error) {
 	return n.String(), nil
 }
 
+// Range is a windowed picker asking for entries From (inclusive) to To
+// (exclusive) of its list.
+type Range struct {
+	EventBase
+	ID   string `json:"id"`
+	From int    `json:"from"`
+	To   int    `json:"to"`
+}
+
 // Action reports a program-named pointer action. Item is the table row an
 // action came from (a row menu entry or a button cell), a menubar's menu or
 // a question, else empty. Value is the part of an act=value after the =,
@@ -399,6 +408,9 @@ func (e *Select) Target() string { return e.ID }
 // Target is the node the event is about (the list for a list item).
 func (e *Activate) Target() string { return e.ID }
 
+// Target is the node the event is about (the picker).
+func (e *Range) Target() string { return e.ID }
+
 // Target is the node the event is about.
 func (e *Action) Target() string { return e.ID }
 
@@ -457,6 +469,8 @@ func DecodeEvent(body []byte) (Event, bool) {
 		ev = &Select{}
 	case "activate":
 		ev = &Activate{}
+	case "range":
+		ev = &Range{}
 	case "action":
 		ev = &Action{}
 	case "change":

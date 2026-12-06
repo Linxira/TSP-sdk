@@ -90,6 +90,14 @@ def test_doc_props_and_handlers() -> None:
     assert seen == ["comment", "uncomment", "editing"]
 
 
+def test_picker_window_and_range_handlers() -> None:
+    window = ui.PickerWindow(at=1200, size=5000)
+    n = ui.picker(order=["a", "b"], window=window, on_range=noop)
+    assert n.props == {"order": ["a", "b"], "window": {"at": 1200, "size": 5000}}
+    asked = decode_event({"ev": "range", "id": "p", "from": 1200, "to": 1236})
+    assert route(n.handlers, asked) is noop
+
+
 def test_snake_case_keywords_map_to_wire_names() -> None:
     assert ui.editor("a", max_lines=4).props == {"text": "a", "maxLines": 4}
     assert ui.tool(target_kind="path", title="Edit").props == {"title": "Edit", "targetKind": "path"}

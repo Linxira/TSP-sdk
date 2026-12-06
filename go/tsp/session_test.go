@@ -269,6 +269,14 @@ func TestEventsCarryNewKindsPayloads(t *testing.T) {
 	if e := decode(`{"ev":"activate","id":"st","item":0}`).(*Activate); e.Item != "0" || e.Target() != "st" {
 		t.Errorf("stacktrace activate %+v", e)
 	}
+	if e := decode(`{"ev":"range","sf":"s1","id":"p","from":1200,"to":1236}`).(*Range); e.From != 1200 || e.To != 1236 || e.Target() != "p" || e.Surface() != "s1" {
+		t.Errorf("picker range %+v", e)
+	}
+	if ev, _ := DecodeEvent([]byte(`{"ev":"range","id":"p","from":"x","to":2}`)); ev.Type() != "range" {
+		t.Errorf("bad range %+v", ev)
+	} else if _, unknown := ev.(*UnknownEvent); !unknown {
+		t.Errorf("string range offset decoded: %+v", ev)
+	}
 	if e := decode(`{"ev":"select","sf":"s1","id":"l","item":"main.l.a"}`).(*Select); e.Item != "main.l.a" || e.Surface() != "s1" {
 		t.Errorf("list select %+v", e)
 	}
@@ -657,7 +665,7 @@ func TestHandlersRouteEvents(t *testing.T) {
 	s := connect(t, ft, opts)
 	sf, _ := s.Open(SurfaceOptions{})
 	ft.expect(VerbOpen)
-	var clicks, menus, holds, changes int
+	var clicks, menus, holds, changes, ranges int
 	button := Node{Kind: KindEl, Props: map[string]any{"tag": "button", "text": "Go"}, Handlers: Handlers{
 		OnClick: func(a *Action) { clicks++ },
 		OnMenu:  map[string]func(*Action){"sort=name": func(a *Action) { menus++ }},
@@ -666,7 +674,14 @@ func TestHandlersRouteEvents(t *testing.T) {
 	box := Node{Kind: KindEl, Props: map[string]any{"key": "box", "tag": "input", "type": "checkbox"}, Handlers: Handlers{
 		OnChange: func(c *Change) { changes++ },
 	}}
-	if err := sf.Render(View{Main: Nodes{button, box}}); err != nil {
+	picker := Node{Kind: KindPicker, Props: map[string]any{"key": "p", "window": map[string]any{"at": 0, "size": 2}}, Handlers: Handlers{
+		OnRange: func(r *Range) {
+			if r.From == 10 && r.To == 20 {
+				ranges++
+			}
+		},
+	}}
+	if err := sf.Render(View{Main: Nodes{button, box, picker}}); err != nil {
 		t.Fatal(err)
 	}
 	f := ft.expect(VerbFrame)
@@ -679,6 +694,7 @@ func TestHandlersRouteEvents(t *testing.T) {
 	ft.event(`{"ev":"action","sf":"s1","id":"main.0","act":"sort","value":"name"}`)
 	ft.event(`{"ev":"action","sf":"s1","id":"main.0","act":"copy"}`)
 	ft.event(`{"ev":"change","sf":"s1","id":"main.box","value":"on","checked":true}`)
+	ft.event(`{"ev":"range","sf":"s1","id":"main.p","from":10,"to":20}`)
 	ft.event(`{"ev":"action","sf":"s1","id":"main.0","act":"other"}`)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -689,8 +705,8 @@ func TestHandlersRouteEvents(t *testing.T) {
 	if a, ok := in.(*Action); !ok || a.Act != "other" {
 		t.Fatalf("unhandled input %#v", in)
 	}
-	if clicks != 1 || menus != 1 || holds != 1 || changes != 1 {
-		t.Fatalf("clicks %d menus %d holds %d changes %d", clicks, menus, holds, changes)
+	if clicks != 1 || menus != 1 || holds != 1 || changes != 1 || ranges != 1 {
+		t.Fatalf("clicks %d menus %d holds %d changes %d ranges %d", clicks, menus, holds, changes, ranges)
 	}
 	ft.send("q\x1b[A")
 	in, err = s.Next(ctx)

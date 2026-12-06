@@ -1141,6 +1141,10 @@ impl<M> Picker<M> {
 		items_del(Vec<String>) = "itemsDel";
 		/// What to show, in order.
 		order(Vec<OrderEntry>) = "order";
+		/// `order` is entries `at`… of a list `size` long; the rest are
+		/// placeholder rows, asked for with `range` events. Needs the terminal
+		/// feature `window`.
+		window(PickerWindow) = "window";
 		/// The selected item.
 		selected(String) = "selected";
 		/// Items marked current.
@@ -3067,6 +3071,33 @@ mod tests {
 				"transition": "layout", "transitionMs": 300.0, "motionKey": "card-7"
 			}})
 		);
+	}
+
+	#[test]
+	fn picker_windows_serialize_and_route_ranges() {
+		assert_eq!(
+			wire(picker::<()>()
+				.order(vec![OrderEntry::Item("a".into())])
+				.window(PickerWindow { at: 1200, size: 5000 })),
+			json!({"k": "picker", "p": {
+				"order": ["a"], "window": {"at": 1200, "size": 5000}
+			}})
+		);
+		let handler = node::range_handler(|from, to| from * 10_000 + to);
+		let asked = crate::wire::Event::decode(
+			json!({"ev": "range", "id": "p", "from": 1200, "to": 1236})
+				.as_object()
+				.expect("an object")
+				.clone(),
+		);
+		assert_eq!(handler(&asked), Some(12_001_236));
+		let other = crate::wire::Event::decode(
+			json!({"ev": "select", "id": "p", "item": "a"})
+				.as_object()
+				.expect("an object")
+				.clone(),
+		);
+		assert_eq!(handler(&other), None);
 	}
 
 	#[test]

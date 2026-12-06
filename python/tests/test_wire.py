@@ -95,6 +95,11 @@ def test_new_kinds_events_keep_their_payloads() -> None:
     assert isinstance(frame, wire.SelectEvent) and frame.item == "3"
     opened = wire.decode_event({"ev": "activate", "id": "st", "item": 0.0})
     assert isinstance(opened, wire.ActivateEvent) and opened.item == "0"
+    asked = wire.decode_event({"ev": "range", "sf": "s1", "id": "p", "from": 1200, "to": 1236})
+    assert isinstance(asked, wire.RangeEvent)
+    assert (asked.id, asked.from_, asked.to, asked.sf) == ("p", 1200, 1236, "s1")
+    bad = wire.decode_event({"ev": "range", "id": "p", "from": "x", "to": 2})
+    assert isinstance(bad, wire.RangeEvent) and (bad.from_, bad.to) == (None, 2)
     crumb = wire.decode_event({"ev": "select", "id": "bc", "item": "src", "values": None})
     assert isinstance(crumb, wire.SelectEvent) and crumb.item == "src"
 
