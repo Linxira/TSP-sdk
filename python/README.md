@@ -10,7 +10,9 @@ Python 3.11 or newer, standard library only.
 ## Install
 
 ```sh
-uv add tsp-sdk
+# This package is repository-only; it is not published to PyPI.
+uv add "tsp-sdk @ git+https://github.com/Linxira-OS/TSP-sdk.git#subdirectory=python"
+# or: pip install "tsp-sdk @ git+https://github.com/Linxira-OS/TSP-sdk.git#subdirectory=python"
 ```
 
 The distribution is `tsp-sdk`; the import is `tsp_sdk`.
