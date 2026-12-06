@@ -4,7 +4,12 @@
  * reconcile, session and helpers.
  */
 export * from './wire.js';
-export { InputParser, MAX_INPUT_MESSAGE, type InputItem } from './input.js';
+export {
+   InputParser,
+   MAX_INPUT_MESSAGE,
+   type InputItem,
+   type InputParserOptions,
+} from './input.js';
 export { KeyDecoder, type Key, type KeyName } from './keys.js';
 export type * from './props.js';
 export { EL_TAGS } from './props.js';

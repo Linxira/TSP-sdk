@@ -125,7 +125,7 @@ export function isTextKind(kind: string): boolean {
 }
 
 /** The features a program announces in its `hello` query. */
-export const PROGRAM_FEATURES = ['edit', 'undo', 'send'] as const;
+export const PROGRAM_FEATURES = ['edit', 'undo', 'send', 'zeta-input'] as const;
 
 /** A feature a program announces in its `hello` query. */
 export type ProgramFeature = (typeof PROGRAM_FEATURES)[number];
@@ -143,6 +143,7 @@ export const TERMINAL_FEATURES = [
    'flow',
    'font',
    'pace',
+   'zeta-input',
 ] as const;
 
 /** A terminal feature of the `hello` reply, or a newer one. */
@@ -652,6 +653,34 @@ export interface SendEvent {
    readonly raw: JsonObject;
 }
 
+/**
+ * A normalized terminal key sequence for this surface. Requires `zeta-input`
+ * on both peers. `seq` can hold more than one key; the session delivers each
+ * decoded key in order.
+ */
+export interface KeyEvent {
+   readonly ev: 'key';
+   readonly sf: string;
+   readonly seq: string;
+   readonly raw: JsonObject;
+}
+
+/**
+ * An explicit user paste into a field, sent by the host. `text` is non-empty;
+ * an empty paste is a host renderer bug and decodes as an unknown event.
+ * Pasted bytes outside an authenticated transport are user input, never
+ * events.
+ */
+export interface PasteEvent {
+   readonly ev: 'paste';
+   readonly sf: string;
+   readonly id: string;
+   readonly text: string;
+   readonly cursor?: number;
+   readonly anchor?: number;
+   readonly raw: JsonObject;
+}
+
 /** Something sent was rejected. */
 export interface ErrorEvent {
    readonly ev: 'error';
@@ -700,6 +729,8 @@ export type TspEvent =
    | EditEvent
    | UndoEvent
    | SendEvent
+   | KeyEvent
+   | PasteEvent
    | ErrorEvent
    | GoneEvent
    | UnknownEvent;
@@ -902,6 +933,16 @@ export function decodeEvent(raw: JsonObject): TspEvent {
             return unknown();
          }
          return { ev, sf, id, from, to, text, cursor, len, raw };
+      }
+      case 'key': {
+         const seq = str(raw, 'seq');
+         return sf !== undefined && seq ? { ev, sf, seq, raw } : unknown();
+      }
+      case 'paste': {
+         const text = str(raw, 'text');
+         return sf !== undefined && id !== undefined && text
+            ? defined<PasteEvent>({ ev, sf, id, text, raw }, { cursor: num(raw, 'cursor'), anchor: num(raw, 'anchor') })
+            : unknown();
       }
       case 'send': {
          const text = str(raw, 'text');

@@ -68,6 +68,13 @@ export interface ConnectOptions {
    readonly kittyKeyboard?: boolean;
    /** Record every message as JSONL here; `TERN_TSP_RECORD` by default. */
    readonly record?: string;
+   /**
+    * A per-session secret shared with the host for TSP messages tunnelled
+    * through bracketed paste (ConPTY). The host must start each message with
+    * `ESC ] 877;tsp;<nonce>;`. Without it, no TSP is parsed from a bracketed
+    * paste: every pasted byte is user input.
+    */
+   readonly transportNonce?: string;
    /** Restore the tty on process exit and SIGINT/SIGTERM. Default: when using the process's own streams. */
    readonly exitHooks?: boolean;
 }
@@ -93,7 +100,12 @@ export interface Capabilities {
 
 /** One thing read from the session: a key, or an event no handler took. */
 export type SessionInput =
-   | { readonly type: 'key'; readonly key: Key }
+   | {
+        readonly type: 'key';
+        readonly key: Key;
+        /** Set when the key came in a `key` event addressed to this surface. */
+        readonly sf?: string;
+     }
    | { readonly type: 'event'; readonly event: TspEvent };
 
 const encoder = new TextEncoder();
@@ -121,7 +133,7 @@ export class Session implements AsyncIterable<SessionInput>, AsyncDisposable {
    #input: TermInput;
    #output: TermOutput;
    #options: ConnectOptions;
-   #parser = new InputParser();
+   #parser: InputParser;
    #keys = new KeyDecoder();
    #caps: Capabilities;
    #wasRaw = false;
@@ -159,6 +171,10 @@ export class Session implements AsyncIterable<SessionInput>, AsyncDisposable {
       this.#input = input;
       this.#output = output;
       this.#options = options;
+      this.#parser =
+         options.transportNonce === undefined
+            ? new InputParser()
+            : new InputParser({ transportNonce: options.transportNonce });
       this.#tmuxPane = tmuxPane;
       const record = options.record ?? (options.env ?? process.env)['TERN_TSP_RECORD'];
       this.#record = record === '' ? undefined : record;
@@ -419,6 +435,8 @@ export class Session implements AsyncIterable<SessionInput>, AsyncDisposable {
          } finally {
             if (this.#ownsInput) ownedInputs.delete(this.#input);
             this.#ownsInput = false;
+            this.#parser.reset();
+            this.#keys = new KeyDecoder();
             this.#closed = true;
             this.#removeHooks();
             for (const waiter of this.#waiters.splice(0)) waiter.resolve(null);
@@ -585,6 +603,14 @@ export class Session implements AsyncIterable<SessionInput>, AsyncDisposable {
          case 'features':
             this.#caps = { ...this.#caps, features: event.features };
             break;
+         case 'key': {
+            if (!this.#surfaces.has(event.sf)) return;
+            const decoder = new KeyDecoder();
+            const keys = decoder.feed(encoder.encode(event.seq));
+            if (decoder.pending) keys.push(...decoder.flush());
+            for (const key of keys) this.#deliver({ type: 'key', key, sf: event.sf });
+            return;
+         }
          case 'gone':
             for (const id of event.ids) this.#surfaces.get(id)?.gone();
             break;

@@ -137,6 +137,16 @@ export function tsp(verb: 'r' | 'e', body: unknown): string {
    return `\x1b_tsp;${verb};${JSON.stringify(body)}\x1b\\`;
 }
 
+/** A TSP message tunnelled through a bracketed paste and gated by a nonce. */
+export function transportTsp(nonce: string, verb: 'r' | 'e', body: unknown): string {
+   return `\x1b]877;tsp;${nonce};${verb};${JSON.stringify(body)}\x1b\\`;
+}
+
+/** A bracketed paste carrying transport messages. */
+export function transportPaste(...frames: string[]): string {
+   return `\x1b[200~${frames.join('')}\x1b[201~`;
+}
+
 /** A pty with a scripted terminal on the other end. */
 export class Terminal {
    readonly input = new FakeInput();
