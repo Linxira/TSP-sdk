@@ -139,6 +139,16 @@ func TestPickerActionsAndOrder(t *testing.T) {
 	}
 }
 
+func TestPickerWindow(t *testing.T) {
+	p := ui.Picker{
+		Order:  []ui.OrderEntry{{ID: "a"}, {ID: "b"}},
+		Window: &ui.PickerWindow{At: 1200, Size: 5000},
+	}
+	if got, want := props(t, p), `{"order":["a","b"],"window":{"at":1200,"size":5000}}`; got != want {
+		t.Errorf("picker window\n got %s\nwant %s", got, want)
+	}
+}
+
 func TestAgentStates(t *testing.T) {
 	for _, state := range []ui.AgentState{
 		ui.AgentPending, ui.AgentRunning, ui.AgentDone, ui.AgentFailed,
