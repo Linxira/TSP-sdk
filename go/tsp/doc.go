@@ -5,8 +5,9 @@
 //
 // The package has six layers, each usable without the ones above it:
 //
-//   - Wire: constants, messages in both directions, Encode (framing and
-//     chunking), EncodeBlob, SplitMessage and DecodeEvent.
+//   - Wire: constants, messages in both directions, Encode (APC framing)
+//     and EncodeWith (APC or OSC 877), EncodeBlob with the host's blob
+//     profile, SplitMessage and DecodeEvent.
 //   - Input: Parser splits TSP replies, events and DA1 answers out of the
 //     pty's input; KeyDecoder turns the rest into Keys.
 //   - Nodes: Node, Nodes and View, with Handlers attached to nodes. Typed
@@ -43,4 +44,6 @@
 // every TSP message as JSONL for the host's surface-play; STY and ZELLIJ turn
 // TSP off (screen and zellij swallow it); inside tmux (TMUX) a session
 // connects only while the host draws that tmux session (its @tern-tsp option).
+// Output uses OSC 877 behind stock ConPTY (Windows and WSL) and APC elsewhere,
+// including a real Tern pane; Options.Framing overrides that choice.
 package tsp

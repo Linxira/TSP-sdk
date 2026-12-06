@@ -3,7 +3,20 @@ package tsp
 import "bytes"
 
 // MaxInputMessage is the size past which a TSP message on input is dropped.
-const MaxInputMessage = 32 << 20
+// It is the host's whole-message bound: 4 MiB, chunks included.
+const MaxInputMessage = MaxMessage
+
+// MaxChunkParts is the most chunks one inbound message may reassemble from.
+const MaxChunkParts = 256
+
+// MaxPendingChunks is how many incomplete chunked messages the parser tracks
+// at once; the oldest is evicted past this.
+const MaxPendingChunks = 8
+
+// conptyEscape is what a stock ConPTY delivers when the host writes a literal
+// ESC to its input: a win32-input-mode record with no virtual key and Uc=27.
+// The parser turns it back into ESC before reading the stream.
+const conptyEscape = "\x1b[0;0;27;1;0;1_"
 
 // Item is one thing the input parser found, in input order. Exactly one of
 // Keys (pass-through bytes), Reply, Event or DA1 is set.
@@ -33,9 +46,10 @@ const (
 )
 
 // Parser splits TSP replies and events and DA1 answers out of a pty's input
-// and passes every other byte through as keys. Feed it bytes as they
-// arrive; call Flush after a pause to release undecided prefixes. It is not
-// safe for concurrent use.
+// and passes every other byte through as keys, reassembling chunked messages
+// (c=/m=1) and undoing ConPTY's win32-input-mode encoding of ESC. Feed it
+// bytes as they arrive; call Flush after a pause to release undecided
+// prefixes. It is not safe for concurrent use.
 type Parser struct {
 	buf   []byte
 	state parserState
@@ -43,21 +57,57 @@ type Parser struct {
 	open int
 	// scanned is how far into buf a terminator has been looked for.
 	scanned int
-	items   []Item
+	// chunks holds incomplete c=/m=1 messages, oldest first.
+	chunks []*pendingChunk
+	items  []Item
+}
+
+// pendingChunk is one inbound message waiting for its remaining chunks.
+type pendingChunk struct {
+	id     string
+	verb   string
+	params []Param
+	body   []byte
+	parts  int
 }
 
 var (
-	apcTSP   = []byte("\x1b_tsp;")
-	oscTSP   = []byte("\x1b]877;tsp;")
-	pasteOn  = []byte("\x1b[200~")
-	pasteOff = []byte("\x1b[201~")
+	apcTSP      = []byte(apcPrefix)
+	oscTSP      = []byte(oscPrefix)
+	conptyBytes = []byte(conptyEscape)
+	conptyST    = []byte(conptyEscape + stTerm)
+	stTSP       = []byte(stTerm)
+	pasteOn     = []byte("\x1b[200~")
+	pasteOff    = []byte("\x1b[201~")
 )
 
 // Feed parses p and returns the items it completed.
 func (p *Parser) Feed(data []byte) []Item {
+	before := len(p.buf)
 	p.buf = append(p.buf, data...)
+	p.normalize(max(0, before-len(conptyBytes)))
 	p.run(false)
 	return p.take()
+}
+
+// normalize rewrites ConPTY's win32-input-mode ESC records to plain ESC. from
+// is the first byte that may start a record completed by the new data;
+// records wholly in older data were rewritten by an earlier Feed.
+func (p *Parser) normalize(from int) {
+	b := p.buf
+	w := from
+	for r := from; r < len(b); {
+		if b[r] == 0x1b && bytes.HasPrefix(b[r:], conptyBytes) {
+			b[w] = 0x1b
+			w++
+			r += len(conptyBytes)
+			continue
+		}
+		b[w] = b[r]
+		w++
+		r++
+	}
+	p.buf = b[:w]
 }
 
 // Flush releases an undecided prefix (a lone ESC, a partial CSI) as keys.
@@ -155,7 +205,8 @@ func (p *Parser) message() bool {
 		}
 	}
 	if end < 0 {
-		p.scanned = max(len(p.buf)-1, p.open)
+		hold := max(partialSuffix(p.buf, stTSP), partialSuffix(p.buf, conptyST))
+		p.scanned = max(len(p.buf)-hold, p.open)
 		if p.state == stateTSP && len(p.buf) > MaxInputMessage {
 			p.state = stateDrop
 		}
@@ -177,13 +228,104 @@ func (p *Parser) message() bool {
 	return true
 }
 
-// deliver decodes one message's data after "tsp;" and keeps r and e bodies
-// that are JSON objects.
+// deliver splits one complete framed message and hands it to chunk
+// reassembly.
 func (p *Parser) deliver(inner []byte) {
 	m, ok := SplitMessage(inner)
 	if !ok {
 		return
 	}
+	p.deliverMessage(m)
+}
+
+// deliverMessage reassembles chunked messages and emits the whole one once
+// its final chunk arrives. A c= message waits for m=1 chunks; a message
+// without c is delivered at once unless it claims to be a partial chunk.
+func (p *Parser) deliverMessage(m Message) {
+	id, chunked := paramValue(m.Params, "c")
+	if !chunked {
+		if partialMessage(m.Params) {
+			return
+		}
+		p.emit(m)
+		return
+	}
+	whole, ok := p.addChunk(id, m)
+	if !ok {
+		return
+	}
+	p.emit(whole)
+}
+
+// addChunk adds one chunk and reports the reassembled message when it is the
+// last one. Memory and part count stay under the host's message bound.
+func (p *Parser) addChunk(id string, m Message) (Message, bool) {
+	partial := partialMessage(m.Params)
+	at := -1
+	for i, c := range p.chunks {
+		if c.id == id {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		if len(p.chunks) >= MaxPendingChunks {
+			p.dropChunk(0)
+		}
+		p.chunks = append(p.chunks, &pendingChunk{id: id, verb: m.Verb, params: messageParams(m.Params)})
+		at = len(p.chunks) - 1
+	}
+	c := p.chunks[at]
+	if len(c.body)+len(m.Body) > MaxInputMessage || c.parts+1 > MaxChunkParts {
+		p.dropChunk(at)
+		return Message{}, false
+	}
+	c.body = append(c.body, m.Body...)
+	c.parts++
+	if partial {
+		return Message{}, false
+	}
+	p.dropChunk(at)
+	return Message{Verb: c.verb, Params: c.params, Body: c.body}, true
+}
+
+// dropChunk removes the chunk at i, keeping the slice's order and freeing
+// its body for the garbage collector.
+func (p *Parser) dropChunk(i int) {
+	copy(p.chunks[i:], p.chunks[i+1:])
+	p.chunks[len(p.chunks)-1] = nil
+	p.chunks = p.chunks[:len(p.chunks)-1]
+}
+
+// paramValue returns the first value of key in params.
+func paramValue(params []Param, key string) (string, bool) {
+	for _, q := range params {
+		if q.Key == key {
+			return q.Value, true
+		}
+	}
+	return "", false
+}
+
+// partialMessage reports whether params mark a message with more chunks to come.
+func partialMessage(params []Param) bool {
+	v, ok := paramValue(params, "m")
+	return ok && v == "1"
+}
+
+// messageParams drops the chunking parameters from a message's own params.
+func messageParams(params []Param) []Param {
+	var out []Param
+	for _, q := range params {
+		if q.Key != "c" && q.Key != "m" {
+			out = append(out, q)
+		}
+	}
+	return out
+}
+
+// emit decodes and queues one whole message.
+func (p *Parser) emit(m Message) {
 	switch m.Verb {
 	case VerbReply:
 		if r, ok := decodeReply(m.Body); ok {
