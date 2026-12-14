@@ -235,6 +235,10 @@ arrives as `item="3"`.
   pane loses nothing, so it closes without the "a program is running" prompt.
   `chat=True` makes it a chat session (`main` the transcript, `dock` its
   composer), drawn in the user's chat style, its pane an agent.
+  `in_place=True` on a `mode="screen"` surface shows another chat over your
+  inline session's (`inline:true`, terminal feature `inline`): Tern draws it
+  where the inline surface draws and keeps that surface unseen until it
+  closes; without the feature, show the other chat in your inline surface.
   `font="sans"` draws the surface in the UI face (default: the terminal's mono).
 - `surface.render(view)` or `surface.render(main=..., dock=..., layer=...)`
   sends only the difference. A node given for a region is that region's

@@ -291,6 +291,8 @@ string_enum!(
 		Starburst = "starburst",
 		/// A dot circling a ring.
 		Orbit = "orbit",
+		/// The Stencil mark, its layers turning.
+		Mark = "mark",
 	}
 );
 
@@ -376,8 +378,10 @@ string_enum!(
 );
 
 string_enum!(
-	/// A thinking-effort rung.
+	/// A thinking depth or a named mode.
 	EffortLevel {
+		/// Unresolved automatic depth.
+		Auto = "auto",
 		/// 0/6.
 		Off = "off",
 		/// 1/6.
@@ -392,6 +396,8 @@ string_enum!(
 		Xhigh = "xhigh",
 		/// Full, on fire.
 		Max = "max",
+		/// Long-running work, shown as infinity.
+		Persistent = "persistent",
 	}
 );
 

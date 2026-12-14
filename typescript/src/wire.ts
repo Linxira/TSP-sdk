@@ -145,6 +145,7 @@ export const TERMINAL_FEATURES = [
    'pace',
    'window',
    'zeta-input',
+   'inline',
 ] as const;
 
 /** A terminal feature of the `hello` reply, or a newer one. */
@@ -221,6 +222,8 @@ export interface OpenMessage {
    readonly adopt?: boolean;
    readonly closable?: boolean;
    readonly chat?: boolean;
+   /** `true` on a `screen` surface: draw it in place of the live inline one (terminal feature `inline`). */
+   readonly inline?: boolean;
    /** The base face of the surface's regions; the host's default is `"mono"`. */
    readonly font?: SurfaceFont;
 }
