@@ -46,25 +46,29 @@ these are intentional.
 
 ## Fork scope
 
-This fork is the Zeta fork of the Tern Surface Protocol SDK. The upstream
-`plugins/` tree was removed with the SDK fork: plugins are a Zeta product surface,
-not part of the wire SDK. Do not re-add registry packaging or upstream plugin
-trees here. The protocol itself remains wire-compatible with Tern hosts.
+This fork is the Zeta fork of the Tern Surface Protocol SDK. Upstream trees,
+including `plugins/`, are synchronized in full; registry packaging remains
+disabled because this repository is consumed directly from Git. The fork keeps
+its names (`@linxiraos/tsp`, `tsp_sdk`, `tsp-sdk`, `go/tsp`) and its Zeta
+changes: the `zeta-input` transport with key and paste events, ConPTY OSC 877
+framing, input chunk reassembly, and the local window/range semantics. The
+protocol itself remains wire-compatible with Tern hosts.
 
 ## Upstream tracking
 
-Synced 2026-12-14 against `stencil-hq/tern-sdk`:
+Synced 2026-12-17 against `stencil-hq/tern-sdk`:
 
 - Local fork point: `9a8766b` (2026-11-30).
-- Upstream latest synced: `62e3b48` (2026-12-14).
+- Upstream latest synced: `1744b93` (2026-12-15).
 - No upstream tags or releases after `go/tern/v0.2.0` (`7c99780`, 2026-10-31).
 
-The 2026-12-14 sync merged `62e3b48` into `main`. The fork keeps its names
-(`@linxiraos/tsp`, `tsp_sdk`, `tsp-sdk`, `go/tsp`) and its Zeta changes: the
-`zeta-input` transport with key and paste events, ConPTY OSC 877 framing,
-input chunk reassembly, and the local window/range semantics. The merge took
-upstream's `inline`/`inPlace` surface support, the newer prop types and the
-`range` event.
+The 2026-12-17 sync merged `1744b93` into `main` in full (including upstream
+`plugins/`), keeping fork names and Zeta transport changes. It took upstream's
+picker anchor/search/modal and `AtCaretQuery`/`AnchorComposer` (Go), image
+children (Go), `diff.stream`, `tool.expired` (TypeScript), and the
+`actions.outside` documentation updates. Upstream changed some of these
+semantics in a subset of the four SDKs; completing four-language parity is
+tracked separately in Zeta.
 
 Upstream feature sync is **active** again: port features on the usual branch
 and review path. Security, data-loss and protocol correctness fixes take
