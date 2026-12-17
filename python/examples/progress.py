@@ -15,9 +15,9 @@ STEPS = (
     "fetching 12 crates",
     "compiling tsp-css",
     "compiling tsp-term",
-    "compiling tern",
+    "compiling tsp",
     "linking",
-    "writing target/release/tern",
+    "writing target/release/tsp",
 )
 PAUSE = 0.4
 

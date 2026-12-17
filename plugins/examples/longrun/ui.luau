@@ -93,7 +93,7 @@ end
 return {
 	mount=function(ui,data)
 		ui.el("pane","","section");ui.classes("pane","longrun-pane");ui.attr("pane","tabindex","0")
-		-- Claimed only while focus is in the pane; Tern's own keys stay Tern's.
+		-- Claimed only while focus is in the pane; TSP's own keys stay TSP's.
 		-- Labelled ones also list in the command palette and keyboard settings then.
 		local named={enter={label="Copy",category="Long Runs"},c={label="Clear",category="Long Runs"}}
 		for chord,action in {up="prev",k="prev",down="next",j="next",enter="copy",c="clear",plus="more",equal="more",minus="less"} do

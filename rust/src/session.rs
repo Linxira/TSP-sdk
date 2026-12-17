@@ -86,7 +86,7 @@ pub struct Options {
 	pub bracketed_paste: bool,
 	/// Push the kitty keyboard flag 1 while connected.
 	pub kitty_keyboard:  bool,
-	/// Record every message as JSONL (default: `TERN_TSP_RECORD`).
+	/// Record every message as JSONL (default: `TSP_RECORD`).
 	pub record:          Option<PathBuf>,
 }
 
@@ -99,7 +99,7 @@ impl Default for Options {
 			timeout:         Duration::from_secs(1),
 			bracketed_paste: true,
 			kitty_keyboard:  true,
-			record:          std::env::var_os("TERN_TSP_RECORD")
+			record:          std::env::var_os("TSP_RECORD")
 				.filter(|v| !v.is_empty())
 				.map(PathBuf::from),
 		}
@@ -159,7 +159,7 @@ impl Options {
 /// `theme`, `motion` and `features` events.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Capabilities {
-	/// The terminal (`tern`).
+	/// The terminal (`tsp`).
 	pub term:          String,
 	/// Its version.
 	pub version:       String,
@@ -220,7 +220,7 @@ pub struct SurfaceOptions {
 	/// `false`).
 	pub chat:     bool,
 	/// A screen surface drawn in place of the live inline surface, which
-	/// Tern keeps unseen until it closes (`inline:true`; terminal feature
+	/// TSP keeps unseen until it closes (`inline:true`; terminal feature
 	/// [`crate::wire::feature::INLINE`]; default `false`).
 	pub in_place: bool,
 	/// The base face (default mono; `Font::Sans` for apps).
@@ -316,7 +316,7 @@ impl SurfaceOptions {
 	}
 
 	/// Sets whether a screen surface draws in place of the live inline
-	/// surface (another chat shown over the session's, which Tern keeps).
+	/// surface (another chat shown over the session's, which TSP keeps).
 	pub const fn in_place(mut self, in_place: bool) -> Self {
 		self.in_place = in_place;
 		self
@@ -506,15 +506,15 @@ enum Probe {
 }
 
 /// Whether and how the environment `env` lets a session probe: never with
-/// `TERN_TSP=0` or inside screen or zellij; inside tmux only when the
-/// session's `@tern-tsp` option, read through `run`, has a value.
+/// `TSP_ENABLE=0` or inside screen or zellij; inside tmux only when the
+/// session's `@tsp` option, read through `run`, has a value.
 #[cfg(any(unix, windows))]
 fn probe(
 	env: impl Fn(&str) -> Option<std::ffi::OsString>,
 	run: impl FnOnce(&[&str]) -> Option<String>,
 ) -> Option<Probe> {
 	let set = |name: &str| env(name).is_some_and(|v| !v.is_empty());
-	if env("TERN_TSP").is_some_and(|v| v == "0") || set("STY") || set("ZELLIJ") {
+	if env("TSP_ENABLE").is_some_and(|v| v == "0") || set("STY") || set("ZELLIJ") {
 		return None;
 	}
 	if !set("TMUX") {
@@ -524,7 +524,7 @@ fn probe(
 		.filter(|v| !v.is_empty())?
 		.into_string()
 		.ok()?;
-	let watched = run(&["show-options", "-qv", "@tern-tsp"])?;
+	let watched = run(&["show-options", "-qv", "@tsp"])?;
 	(!watched.trim().is_empty()).then_some(Probe::Tmux(pane))
 }
 
@@ -564,7 +564,7 @@ fn run_tmux(args: &[&str]) -> Option<String> {
 
 impl<M> Session<M> {
 	/// Connects to the process's terminal (Unix and Windows only): `Ok(None)`
-	/// when TSP isn't available (`TERN_TSP=0`, stdin or stdout not a tty,
+	/// when TSP isn't available (`TSP_ENABLE=0`, stdin or stdout not a tty,
 	/// inside screen or zellij, inside tmux unless the host draws its session, or
 	/// the terminal answers DA1 first or not in time). Inside tmux it sends
 	/// `hello` without DA1 (tmux answers DA1 itself) and turns the pane's
@@ -1290,10 +1290,10 @@ mod tests {
 		assert_eq!(probe(env(&[]), unreachable), Some(Probe::Direct));
 		assert_eq!(probe(env(&[("TMUX", "")]), unreachable), Some(Probe::Direct));
 		let off: [&'static [(&str, &str)]; 4] = [
-			&[("TERN_TSP", "0")],
+			&[("TSP_ENABLE", "0")],
 			&[("STY", "1.pts")],
 			&[("ZELLIJ", "0")],
-			&[("TMUX", "/tmp/t,1,0"), ("TMUX_PANE", "%3"), ("TERN_TSP", "0")],
+			&[("TMUX", "/tmp/t,1,0"), ("TMUX_PANE", "%3"), ("TSP_ENABLE", "0")],
 		];
 		for vars in off {
 			assert_eq!(probe(env(vars), unreachable), None, "{vars:?}");
@@ -1305,7 +1305,7 @@ mod tests {
 			Some("1\n".into())
 		});
 		assert_eq!(watched, Some(Probe::Tmux("%3".into())));
-		assert_eq!(asked, ["show-options", "-qv", "@tern-tsp"]);
+		assert_eq!(asked, ["show-options", "-qv", "@tsp"]);
 		assert_eq!(probe(env(tmux), |_| Some("\n".into())), None);
 		assert_eq!(probe(env(tmux), |_| None), None);
 		assert_eq!(probe(env(&[("TMUX", "/tmp/t,1,0")]), unreachable), None);

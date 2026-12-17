@@ -20,7 +20,7 @@ import (
 
 // Errors a session reports.
 var (
-	// ErrUnsupported means TSP is not available: TERN_TSP=0, no tty, screen
+	// ErrUnsupported means TSP is not available: TSP_ENABLE=0, no tty, screen
 	// or zellij, tmux whose session the host doesn't draw, or the terminal did
 	// not answer hello. Fall back to plain output.
 	ErrUnsupported = errors.New("tsp: TSP is not available")
@@ -70,9 +70,9 @@ type Options struct {
 	Features []string
 	// Timeout is how long to wait for the hello reply (default 1 s).
 	Timeout time.Duration
-	// Framing is how messages are sent to the host. Zero auto-detects: APC
-	// in a real Tern pane, OSC 877 behind ConPTY (Windows or WSL), and APC
-	// elsewhere. Inbound input accepts every framing regardless.
+	// Framing is how messages are sent to the host. Zero auto-detects: OSC 877
+	// behind ConPTY (Windows or WSL) and APC elsewhere. Inbound input accepts
+	// every framing regardless.
 	Framing Framing
 	// BlobProfile overrides the host's blob limits. Zero uses
 	// DefaultBlobProfile, the Zeta host's 2 MiB blob and 4 MiB message limits.
@@ -94,7 +94,7 @@ type Options struct {
 	// NoKitty leaves the kitty keyboard protocol alone.
 	NoKitty bool
 	// RunTmux runs a tmux command and returns its standard output. Inside
-	// tmux Connect reads the session's @tern-tsp option and switches the
+	// tmux Connect reads the session's @tsp option and switches the
 	// pane's allow-set-title with it. Default: tmux from PATH with the
 	// inherited environment, failing after 500 ms.
 	RunTmux func(args ...string) (string, error)
@@ -176,11 +176,11 @@ func execTmux(args ...string) (string, error) {
 }
 
 // probe reports whether the environment lets a session probe: never with
-// TERN_TSP=0 or inside screen or zellij; inside tmux (tmuxPane set) only
-// when the session's @tern-tsp option, read through run, has a value. The host
+// TSP_ENABLE=0 or inside screen or zellij; inside tmux (tmuxPane set) only
+// when the session's @tsp option, read through run, has a value. The host
 // sets it while it draws the session.
 func probe(getenv func(string) string, run func(args ...string) (string, error)) (tmuxPane string, ok bool) {
-	if getenv("TERN_TSP") == "0" || getenv("STY") != "" || getenv("ZELLIJ") != "" {
+	if getenv("TSP_ENABLE") == "0" || getenv("STY") != "" || getenv("ZELLIJ") != "" {
 		return "", false
 	}
 	if getenv("TMUX") == "" {
@@ -190,7 +190,7 @@ func probe(getenv func(string) string, run func(args ...string) (string, error))
 	if tmuxPane == "" {
 		return "", false
 	}
-	watched, err := run("show-options", "-qv", "@tern-tsp")
+	watched, err := run("show-options", "-qv", "@tsp")
 	if err != nil || strings.TrimSpace(watched) == "" {
 		return "", false
 	}
@@ -202,16 +202,9 @@ func probe(getenv func(string) string, run func(args ...string) (string, error))
 func DefaultFraming() Framing { return defaultFraming(os.Getenv, runtime.GOOS) }
 
 // defaultFraming picks the output framing a session uses when Options.Framing
-// is empty. A real Tern pane bundles its own ConPTY and passes APC through;
-// Zeta Terminal builds keep OSC 877 there. Every other local Windows or WSL
-// pane sits behind stock ConPTY, which drops APC from a child's output.
+// is empty. Local Windows and WSL panes sit behind ConPTY, which drops APC
+// from a child's output, so they use OSC 877; other terminals use APC.
 func defaultFraming(getenv func(string) string, goos string) Framing {
-	program := strings.ToLower(getenv("TERM_PROGRAM"))
-	zeta := getenv("ZETA_TERMINAL") == "1" || program == "zetaterm" ||
-		((program == "waveterm" || program == "tern") && strings.Contains(strings.ToLower(getenv("WAVETERM")), "zeta"))
-	if program == "tern" && !zeta {
-		return FramingAPC
-	}
 	conpty := goos == "windows" || goos == "linux" && (getenv("WSL_DISTRO_NAME") != "" || getenv("WSL_INTEROP") != "")
 	if conpty {
 		return FramingOSC
@@ -313,7 +306,7 @@ func Connect(ctx context.Context, opts Options) (*Session, error) {
 		s.abort()
 		return nil, ErrUnsupported
 	}
-	s.rec = openRecorder(os.Getenv("TERN_TSP_RECORD"))
+	s.rec = openRecorder(os.Getenv("TSP_RECORD"))
 	chunks := make(chan readResult, 16)
 	go s.read(chunks)
 	go s.process(chunks)

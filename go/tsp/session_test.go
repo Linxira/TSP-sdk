@@ -37,7 +37,7 @@ type fakeTerm struct {
 // newTerm starts a terminal and returns it with Options wired to it.
 func newTerm(t *testing.T) (*fakeTerm, Options) {
 	t.Helper()
-	for _, k := range []string{"TERN_TSP", "TMUX", "TMUX_PANE", "STY", "ZELLIJ", "TERN_TSP_RECORD"} {
+	for _, k := range []string{"TSP_ENABLE", "TMUX", "TMUX_PANE", "STY", "ZELLIJ", "TSP_RECORD"} {
 		t.Setenv(k, "")
 	}
 	inR, inW := io.Pipe()
@@ -454,7 +454,7 @@ func TestConnectTimeoutIsUnsupported(t *testing.T) {
 }
 
 func TestConnectOptOuts(t *testing.T) {
-	for _, env := range []string{"TERN_TSP=0", "STY=1.pts", "ZELLIJ=0", "TMUX=/tmp/tmux", "TMUX=/tmp/tmux TMUX_PANE=%3 TERN_TSP=0"} {
+	for _, env := range []string{"TSP_ENABLE=0", "STY=1.pts", "ZELLIJ=0", "TMUX=/tmp/tmux", "TMUX=/tmp/tmux TMUX_PANE=%3 TSP_ENABLE=0"} {
 		t.Run(env, func(t *testing.T) {
 			ft, opts := newTerm(t)
 			for _, kv := range strings.Fields(env) {
@@ -494,7 +494,7 @@ func TestProbe(t *testing.T) {
 	}
 	answer := func(out string, err error) func(...string) (string, error) {
 		return func(args ...string) (string, error) {
-			if strings.Join(args, " ") != "show-options -qv @tern-tsp" {
+			if strings.Join(args, " ") != "show-options -qv @tsp" {
 				t.Errorf("tmux %v", args)
 			}
 			return out, err
@@ -510,7 +510,7 @@ func TestProbe(t *testing.T) {
 	}{
 		{"direct", env(), never, "", true},
 		{"empty TMUX", env("TMUX="), never, "", true},
-		{"TERN_TSP=0", env(append(tmux, "TERN_TSP=0")...), never, "", false},
+		{"TSP_ENABLE=0", env(append(tmux, "TSP_ENABLE=0")...), never, "", false},
 		{"screen", env("STY=1.pts"), never, "", false},
 		{"zellij", env("ZELLIJ=0"), never, "", false},
 		{"tmux without a pane", env("TMUX=/tmp/tmux,1,0"), never, "", false},
@@ -570,7 +570,7 @@ func TestConnectInTmux(t *testing.T) {
 	}
 	ft.orderM.Lock()
 	defer ft.orderM.Unlock()
-	want := []string{"tmux show-options -qv @tern-tsp", "raw", "tmux set-option -p -t %3 allow-set-title off", "msg q"}
+	want := []string{"tmux show-options -qv @tsp", "raw", "tmux set-option -p -t %3 allow-set-title off", "msg q"}
 	if !slices.Equal(ft.order[:len(want)], want) {
 		t.Fatalf("order %q", ft.order)
 	}
@@ -601,7 +601,7 @@ func TestConnectInTmuxTitlesRefused(t *testing.T) {
 	}
 	ft.orderM.Lock()
 	defer ft.orderM.Unlock()
-	want := []string{"tmux show-options -qv @tern-tsp", "raw", "tmux set-option -p -t %3 allow-set-title off", "restore"}
+	want := []string{"tmux show-options -qv @tsp", "raw", "tmux set-option -p -t %3 allow-set-title off", "restore"}
 	if !slices.Equal(ft.order, want) {
 		t.Fatalf("order %q", ft.order)
 	}
@@ -912,7 +912,7 @@ func TestPrint(t *testing.T) {
 }
 
 func TestPrintFallback(t *testing.T) {
-	t.Setenv("TERN_TSP", "0")
+	t.Setenv("TSP_ENABLE", "0")
 	var out bytes.Buffer
 	err := Print(context.Background(), View{Main: Nodes{text("a", "hello")}}, PrintOptions{Options: Options{Out: &out}})
 	if err != nil || out.String() != "hello\n" {

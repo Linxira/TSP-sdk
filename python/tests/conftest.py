@@ -15,7 +15,7 @@ from tsp_sdk import session as session_mod
 from tsp_sdk import wire
 
 HELLO = {
-    "r": "hello", "v": 1, "term": "tern", "ver": "0.4.3", "kinds": list(wire.KINDS),
+    "r": "hello", "v": 1, "term": "tsp", "ver": "0.4.3", "kinds": list(wire.KINDS),
     "features": ["flow", "styles", "blobs"], "apc": 65536, "credits": 2, "cols": 120,
     "cell": {"w": 8, "h": 17}, "dark": True, "reduceMotion": False,
 }  # fmt: skip

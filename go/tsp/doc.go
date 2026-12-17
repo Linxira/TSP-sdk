@@ -40,10 +40,10 @@
 //		return nil
 //	})
 //
-// Environment: TERN_TSP=0 never speaks TSP; TERN_TSP_RECORD=<file> appends
+// Environment: TSP_ENABLE=0 never speaks TSP; TSP_RECORD=<file> appends
 // every TSP message as JSONL for the host's surface-play; STY and ZELLIJ turn
 // TSP off (screen and zellij swallow it); inside tmux (TMUX) a session
-// connects only while the host draws that tmux session (its @tern-tsp option).
-// Output uses OSC 877 behind stock ConPTY (Windows and WSL) and APC elsewhere,
-// including a real Tern pane; Options.Framing overrides that choice.
+// connects only while the host draws that tmux session (its @tsp option).
+// Output uses OSC 877 behind stock ConPTY (Windows and WSL) and APC elsewhere.
+// Options.Framing overrides that choice.
 package tsp

@@ -1,12 +1,12 @@
 # TSP SDK
 
-Libraries for programs that draw native UI in a terminal pane over the Terminal Surface Protocol (TSP). Hosts include Zeta Terminal. The wire format stays compatible with existing Tern Surface Protocol hosts.
+Libraries for programs that draw native UI in a terminal pane over the Terminal Surface Protocol (TSP). Hosts include Zeta Terminal. The wire format stays compatible with existing TSP hosts.
 
 ## Surface Protocol SDKs
 
 A program describes its UI as a tree of nodes over TSP. The host lays it out, draws it and animates it natively. Outside a TSP host the same program prints plain text.
 
-The wire protocol follows the Tern Surface Protocol spec, which the original Tern project publishes; this repository does not vendor it yet.
+The wire protocol follows the Terminal Surface Protocol (TSP) spec; this repository does not vendor the spec yet.
 
 Every SDK `dashboard` example lays an app out as a page: a head row, a `stats` strip, `tabs` between views, and a full-width selectable `table` beside the selected item's `card`.
 
@@ -46,21 +46,21 @@ these are intentional.
 
 ## Fork scope
 
-This fork is the Zeta fork of the Tern Surface Protocol SDK. Upstream trees,
+This fork is the Zeta fork of the Terminal Surface Protocol SDK. Upstream trees,
 including `plugins/`, are synchronized in full; registry packaging remains
 disabled because this repository is consumed directly from Git. The fork keeps
-its names (`@linxiraos/tsp`, `tsp_sdk`, `tsp-sdk`, `go/tsp`) and its Zeta
+its TSP names (`@linxiraos/tsp`, `tsp_sdk`, `tsp-sdk`, `go/tsp`) and its Zeta
 changes: the `zeta-input` transport with key and paste events, ConPTY OSC 877
 framing, input chunk reassembly, and the local window/range semantics. The
-protocol itself remains wire-compatible with Tern hosts.
+protocol itself remains wire-compatible with TSP hosts.
 
 ## Upstream tracking
 
-Synced 2026-12-17 against `stencil-hq/tern-sdk`:
+Synced 2026-12-17 against upstream commit `1744b93` (2026-12-15):
 
 - Local fork point: `9a8766b` (2026-11-30).
 - Upstream latest synced: `1744b93` (2026-12-15).
-- No upstream tags or releases after `go/tern/v0.2.0` (`7c99780`, 2026-10-31).
+- No upstream tags or releases after `v0.2.0` (`7c99780`, 2026-10-31).
 
 The 2026-12-17 sync merged `1744b93` into `main` in full (including upstream
 `plugins/`), keeping fork names and Zeta transport changes. It took upstream's

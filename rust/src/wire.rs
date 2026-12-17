@@ -943,7 +943,7 @@ pub struct Hello {
 	/// The version picked (`1`).
 	#[serde(default)]
 	pub v:             u32,
-	/// The terminal (`tern`).
+	/// The terminal (`tsp`).
 	#[serde(default)]
 	pub term:          String,
 	/// The terminal's version.

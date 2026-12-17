@@ -1,4 +1,4 @@
-//! Recording: with `TERN_TSP_RECORD=<file>`, every logical message in both
+//! Recording: with `TSP_RECORD=<file>`, every logical message in both
 //! directions is appended as one JSONL line
 //! `{"t":ms,"dir":"out"|"in","verb":"f","params":{…},"body":{…}}`, which
 //! The host's `surface-play` scenario command replays.

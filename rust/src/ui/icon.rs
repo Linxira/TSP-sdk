@@ -10,8 +10,8 @@ string_enum!(
 	Icon {
 		/// `logo`.
 		Logo = "logo",
-		/// `tern`.
-		Tern = "tern",
+		/// `tsp`.
+		TSP = "tsp",
 		/// `pi-mark`.
 		PiMark = "pi-mark",
 		/// `arrow-up`.

@@ -3359,7 +3359,7 @@ mod tests {
 	fn work_kinds_serialize_lines_frames_and_questions() {
 		let t = trace::<()>().status(Status::Running).line(
 			TraceLine::new("s1", "Searched")
-				.target("tern tsp")
+				.target("tsp tsp")
 				.status(Status::Done)
 				.took(1200)
 				.source(Source::new("https://x.dev").site("x")),
@@ -3367,7 +3367,7 @@ mod tests {
 		assert_eq!(
 			wire(t)["p"],
 			json!({"status": "running", "lines": [{
-				"id": "s1", "title": "Searched", "target": "tern tsp", "status": "done",
+				"id": "s1", "title": "Searched", "target": "tsp tsp", "status": "done",
 				"took": 1200, "sources": [{"href": "https://x.dev", "site": "x"}]
 			}]})
 		);

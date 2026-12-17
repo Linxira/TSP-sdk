@@ -1,8 +1,8 @@
 --!strict
--- `tern` is a global in every plugin context; no require is needed.
--- Translations in `locales/*.toml` load automatically for `tern.i18n.t(...)`.
+-- `tsp` is a global in every plugin context; no require is needed.
+-- Translations in `locales/*.toml` load automatically for `tsp.i18n.t(...)`.
 
-local t = tern.i18n.t
+local t = tsp.i18n.t
 
 -- Past this size the count would cost more than a hover is worth.
 local MAX_BYTES = 1024 * 1024
@@ -27,7 +27,7 @@ local function uses(text: string, word: string): ({ number }, number)
 	return lines, count
 end
 
-tern.on("editor_hover", function(ev: EditorHover, _cx: WindowCx)
+tsp.on("editor_hover", function(ev: EditorHover, _cx: WindowCx)
 	-- A language server covers this language: leave the card to it.
 	if ev.language ~= nil then
 		return
@@ -42,7 +42,7 @@ tern.on("editor_hover", function(ev: EditorHover, _cx: WindowCx)
 	end
 	local shown: { string } = {}
 	for i = 1, math.min(#lines, MAX_LINES) do
-		table.insert(shown, tern.i18n.number(lines[i]))
+		table.insert(shown, tsp.i18n.number(lines[i]))
 	end
 	local body = t("hover.lines", { count = #lines, lines = table.concat(shown, ", ") })
 	if #lines > MAX_LINES then

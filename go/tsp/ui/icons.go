@@ -8,7 +8,7 @@ type IconName string
 // The host's icons, apart from the app icons.
 const (
 	IconLogo            IconName = "logo"
-	IconTern            IconName = "tsp"
+	IconTSP             IconName = "tsp"
 	IconPiMark          IconName = "pi-mark"
 	IconArrowUp         IconName = "arrow-up"
 	IconArrowDown       IconName = "arrow-down"

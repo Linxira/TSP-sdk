@@ -10,7 +10,7 @@ from tsp_sdk.reconcile import View
 from tsp_sdk.session import Session
 
 
-def test_kinds_keep_terns_order_with_stats_and_button() -> None:
+def test_kinds_keep_tsp_order_with_stats_and_button() -> None:
     kinds = list(wire.KINDS)
     assert len(kinds) == 77
     assert kinds[kinds.index("stacktrace") + 1 : kinds.index("stacktrace") + 3] == ["shell", "suggestions"]
@@ -92,7 +92,7 @@ def test_plain_covers_the_wave_two_kinds() -> None:
         ),
         ui.attachment("plan.pdf"),
         ui.trace(
-            [{"id": "s1", "title": "Searched", "target": "tern", "status": "done"}, {"title": "Read"}],
+            [{"id": "s1", "title": "Searched", "target": "tsp", "status": "done"}, {"title": "Read"}],
             ui.text("3 hits", key="s1"),
             ui.text("tail"),
             title="Worked",
@@ -144,7 +144,7 @@ def test_plain_covers_the_wave_two_kinds() -> None:
         "  Read",
         "[attachment: plan.pdf]",
         "Worked (done)",
-        "- Searched tern (done)",
+        "- Searched tsp (done)",
         "    3 hits",
         "- Read",
         "tail",

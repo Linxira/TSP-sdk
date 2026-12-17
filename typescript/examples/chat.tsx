@@ -8,7 +8,7 @@ import { editDraft } from './chat-draft.js';
 
 interface Message {
    readonly id: number;
-   readonly who: 'you' | 'tern';
+   readonly who: 'you' | 'tsp';
    readonly text: string;
 }
 
@@ -28,13 +28,13 @@ if (!session) {
    lines.prompt();
    for await (const line of lines) {
       if (line.trim() === '/quit') break;
-      if (line.trim() !== '') console.log(`tern: ${reply(line).replaceAll('*', '')}`);
+      if (line.trim() !== '') console.log(`tsp: ${reply(line).replaceAll('*', '')}`);
       lines.prompt();
    }
    lines.close();
 } else {
    const surface = session.open({ mode: 'inline', title: 'Chat' });
-   const messages: Message[] = [{ id: 0, who: 'tern', text: GREETING }];
+   const messages: Message[] = [{ id: 0, who: 'tsp', text: GREETING }];
    const draft = { text: '', cursor: 0 };
 
    const render = (): void =>
@@ -78,7 +78,7 @@ if (!session) {
       if (key.name === 'enter' && !key.shift && !key.alt) {
          if (draft.text.trim() !== '') {
             messages.push({ id: messages.length, who: 'you', text: draft.text });
-            messages.push({ id: messages.length, who: 'tern', text: reply(draft.text) });
+            messages.push({ id: messages.length, who: 'tsp', text: reply(draft.text) });
          }
          draft.text = '';
          draft.cursor = 0;

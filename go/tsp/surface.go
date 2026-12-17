@@ -42,7 +42,7 @@ type SurfaceOptions struct {
 	// Chat opens with chat:true: the surface is a chat session (main a
 	// transcript, dock its composer) and its pane an agent.
 	Chat bool
-	// InPlace opens a Screen surface with inline:true: Tern draws it in
+	// InPlace opens a Screen surface with inline:true: TSP draws it in
 	// place of the live inline surface and keeps that one unseen until it
 	// closes (TermFeatureInline).
 	InPlace bool

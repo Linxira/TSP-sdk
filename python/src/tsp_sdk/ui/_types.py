@@ -176,7 +176,7 @@ Tag: TypeAlias = Literal[
 ]  # fmt: skip
 """An allowed `el` tag."""
 IconName: TypeAlias = Literal[
-    "logo", "tern", "pi-mark",
+    "logo", "tsp", "pi-mark",
     "arrow-up", "arrow-down", "arrow-left", "arrow-right", "back", "forward", "chev", "chev-r",
     "chev-up", "corner-down-right", "expand", "shrink", "minimize", "fit", "zoom-in",
     "zoom-out", "more", "grip", "compass",

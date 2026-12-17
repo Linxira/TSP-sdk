@@ -291,7 +291,7 @@ string_enum!(
 		Starburst = "starburst",
 		/// A dot circling a ring.
 		Orbit = "orbit",
-		/// The Stencil mark, its layers turning.
+		/// The TSP mark, its layers turning.
 		Mark = "mark",
 	}
 );

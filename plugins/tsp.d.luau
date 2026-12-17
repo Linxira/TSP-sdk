@@ -1,22 +1,22 @@
--- Type definitions for the `tern` module of Tern plugins (luau-lsp definition file).
--- `tern plugin types DIR` writes this file into DIR; add its path to the
+-- Type definitions for the `tsp` module of TSP plugins (luau-lsp definition file).
+-- `tsp plugin types DIR` writes this file into DIR; add its path to the
 -- `luau-lsp.types.definitionFiles` setting so `host.luau` and `window.luau` type-check.
 -- Members only one context has say `host only` or `window only` in their docs.
 --
 -- Budgets: every call into a plugin may run 2 s of Lua in the host half, 50 ms in the
 -- window half and 4 ms in chrome formatters and `available`; native calls (the `cx` API,
--- `tern.fs`, `tern.kv`, starting a process, `require`'s compile) don't count, but a call
+-- `tsp.fs`, `tsp.kv`, starting a process, `require`'s compile) don't count, but a call
 -- may take at most ten budgets of wall time with them. A call past either raises
--- `tern: <hook> exceeded <n> ms` and pauses that hook (every timer callback, say): 5 s, doubling
+-- `tsp: <hook> exceeded <n> ms` and pauses that hook (every timer callback, say): 5 s, doubling
 -- for each trip within 10 min of the last pause's end, up to 5 min; due timer, process and fetch
--- callbacks wait for the pause to end. Window halves hear `tern.on("budget")` as hooks pause and
+-- callbacks wait for the pause to end. Window halves hear `tsp.on("budget")` as hooks pause and
 -- resume. A native call that never returns hangs its thread: in the window half, the window.
 
 --- API supplied to a pure pane UI program. Keys are per instance; "" is its mount root.
 --- All callbacks are discrete, not animation/scroll callbacks. A browser receives the same
 --- native operations from a connection-private UI VM. No I/O, clock or process APIs exist;
 --- `require(name)` loads only its `[ui.<name>]` entry's `modules` (by file stem, once per instance;
---- a cycle or a failing module faults only this instance) and `tern.i18n.t(key, args)` reads only
+--- a cycle or a failing module faults only this instance) and `tsp.i18n.t(key, args)` reads only
 --- the entry's own `locales`, else the package's `ui.*` messages.
 export type PaneUI = {
 	el: (key:string, parent:string, tag:string)->(),
@@ -122,7 +122,7 @@ export type PaneUI = {
 	vgrid: (key:string,view:CapView?,rowHeight:number,columns:number)->(),
 	--- Scroll item `index` (0-based) of a bound list into view.
 	reveal: (key:string,index:number,align:("nearest"|"start"|"center"|"end")?)->(),
-	--- Show a host glyph by name (`"chev-r"`, Tern's `"tile-zsh"`); an unknown name faults.
+	--- Show a host glyph by name (`"chev-r"`, TSP's `"tile-zsh"`); an unknown name faults.
 	icon: (key:string,name:string)->(),
 	--- Retained drawing in the node's box, painted natively and hit-tested: items in paint order,
 	--- `{"rect",x,y,w,h,fill=,stroke=,width=,radius=,hit=}`, `{"path",svgPathData,fill=,stroke=,width=,hit=}`,
@@ -275,7 +275,7 @@ export type PaneProgram<M> = {
 --- `"host"` in `host.luau` (daemon side), `"window"` in `window.luau` (UI side).
 export type Context = "host" | "window"
 
---- Level of a toast in Tern's windows.
+--- Level of a toast in TSP's windows.
 export type ToastLevel = "success" | "info" | "warning" | "error"
 
 --- Where a file or block opens relative to the focused pane. `"over"` takes the focused (or
@@ -292,8 +292,8 @@ export type How =
 	| "preview"
 	| "glimpse"
 
---- What asked Tern to open a file.
-export type Origin = "palette" | "files" | "drop" | "link" | "system" | "cli" | "carly"
+--- What asked TSP to open a file.
+export type Origin = "palette" | "files" | "drop" | "link" | "system" | "cli" | "agent"
 
 --- Side of a pane to split or move toward.
 export type Dir = "right" | "down" | "left" | "up"
@@ -381,7 +381,7 @@ export type I18nApi = {
 	host_t: (domain: string, key: string, args: I18nArgs?) -> string?,
 }
 
---- An async result; plugins register `next`, Carly's lua calls use `await`.
+--- An async result; plugins register `next`, agent lua calls use `await`.
 export type Awaitable<T> = {
 	--- Operation kind for diagnostics.
 	kind: string,
@@ -391,7 +391,7 @@ export type Awaitable<T> = {
 	next: (self: Awaitable<T>, fn: (result: T?, err: string?, cx: WindowCx?) -> ()) -> (),
 }
 
---- Options of `tern.process.run`.
+--- Options of `tsp.process.run`.
 export type ProcessOptions = {
 	--- Working directory; relative paths resolve against the plugin dir.
 	cwd: string?,
@@ -403,7 +403,7 @@ export type ProcessOptions = {
 	timeout_ms: number?,
 }
 
---- Options of `tern.process.spawn`.
+--- Options of `tsp.process.spawn`.
 export type SpawnOptions = {
 	--- Working directory; relative paths resolve against the plugin dir.
 	cwd: string?,
@@ -421,7 +421,7 @@ export type SpawnOptions = {
 	exit: ((result: SpawnExit, cx: WindowCx?) -> ())?,
 }
 
---- How a `tern.process.spawn` child ended.
+--- How a `tsp.process.spawn` child ended.
 export type SpawnExit = {
 	--- Its process id.
 	pid: number,
@@ -431,7 +431,7 @@ export type SpawnExit = {
 	stderr: string,
 }
 
---- Outcome of `tern.process.run`.
+--- Outcome of `tsp.process.run`.
 export type ProcessResult = {
 	--- Exit code; -1 when killed (timeout) or ended by a signal.
 	status: number,
@@ -443,11 +443,11 @@ export type ProcessResult = {
 	timed_out: boolean,
 }
 
---- Options of `tern.fetch`.
+--- Options of `tsp.fetch`.
 export type FetchOptions = {
 	--- HTTP method, any case (default `"GET"`).
 	method: string?,
-	--- Request headers; `User-Agent` is `Tern` unless set here.
+	--- Request headers; `User-Agent` is `TSP` unless set here.
 	headers: { [string]: string }?,
 	--- Request body bytes; without it no body is sent.
 	body: string?,
@@ -457,7 +457,7 @@ export type FetchOptions = {
 	--- the bytes of one read, `head` the status and headers (the same table every call). The result's `body` is then
 	--- empty and the 16 MiB cap does not apply, while `timeout_ms` still bounds the whole exchange. At most 16 MiB
 	--- wait for the callback; past that reading pauses until it catches up. Return `false` to stop the request: the
-	--- result then has `error = "stopped"`. Raises in Carly's VM.
+	--- result then has `error = "stopped"`. Raises in agent VM.
 	stream: ((chunk: string, head: FetchHead, cx: WindowCx?) -> boolean?)?,
 }
 
@@ -469,7 +469,7 @@ export type FetchHead = {
 	headers: { [string]: string },
 }
 
---- Outcome of `tern.fetch`.
+--- Outcome of `tsp.fetch`.
 export type FetchResult = {
 	--- HTTP status (every status is a response); 0 when `error` is set.
 	status: number,
@@ -483,7 +483,7 @@ export type FetchResult = {
 	timed_out: boolean,
 }
 
---- A styled text span, as `tern.ui.span`, `link` and `path` return.
+--- A styled text span, as `tsp.ui.span`, `link` and `path` return.
 export type Span = {
 	--- The text.
 	t: string,
@@ -537,7 +537,7 @@ export type Col = {
 	mono: boolean?,
 }
 
---- A thin-bar table cell from `tern.ui.meter_cell` or `meter_parts_cell`.
+--- A thin-bar table cell from `tsp.ui.meter_cell` or `meter_parts_cell`.
 export type MeterCell = {
 	--- The bar; set `meter.tone` to tint a single-value meter.
 	meter: {
@@ -602,7 +602,7 @@ export type SparkCell = {
 --- A table cell: a span list, a meter, text after a mark, a badge, a button or a sparkline.
 export type Cell = Spans | MeterCell | TextCell | BadgeCell | ButtonCell | SparkCell
 
---- A `tern.ui.table` row with an id: events name it as `item`.
+--- A `tsp.ui.table` row with an id: events name it as `item`.
 export type TableRow = {
 	id: string,
 	--- One cell per column, in order.
@@ -616,7 +616,7 @@ export type TableRow = {
 	title: string?,
 }
 
---- Options of `tern.ui.table`.
+--- Options of `tsp.ui.table`.
 export type TableOpts = {
 	--- Rows take clicks: `{ev = "select", id, item}`, double-click `{ev = "activate", id, item}`.
 	selectable: boolean?,
@@ -626,7 +626,7 @@ export type TableOpts = {
 	empty: Spans?,
 }
 
---- Options of `tern.ui.md`: where its relative paths start, how its code blocks run and show their heads.
+--- Options of `tsp.ui.md`: where its relative paths start, how its code blocks run and show their heads.
 export type MdOpts = {
 	--- The text's folder (default the pane's): relative images, path links and path spans resolve against it,
 	--- and a shell code block's Run runs in it. `~` is the home, a relative path is under the pane's folder.
@@ -646,7 +646,7 @@ export type MdOpts = {
 --- hovered) or `danger` (destructive).
 export type ButtonVariant = "default" | "primary" | "quiet" | "danger"
 
---- Props of `tern.ui.button`, besides any common prop (`title`, `aria`, `key`, `tone`, `actions`, …). A click
+--- Props of `tsp.ui.button`, besides any common prop (`title`, `aria`, `key`, `tone`, `actions`, …). A click
 --- sends `{ev = "action", act = actions.click or "click"}`; disabled and busy buttons send nothing.
 export type ButtonProps = {
 	--- Leading icon name; with an empty label the button is icon-only (give it a `title`).
@@ -666,7 +666,7 @@ export type ButtonProps = {
 	[string]: any,
 }
 
---- A tile of `tern.ui.stats`.
+--- A tile of `tsp.ui.stats`.
 export type StatItem = {
 	--- What is counted.
 	label: Spans,
@@ -680,7 +680,7 @@ export type StatItem = {
 	title: string?,
 }
 
---- Props of `tern.ui.card`, besides any common prop (`collapsible`, `collapsed`, `status`, `tone`, …).
+--- Props of `tsp.ui.card`, besides any common prop (`collapsible`, `collapsed`, `status`, `tone`, …).
 export type CardProps = {
 	--- Head icon name (wins over the one a role implies); without one the body lines up with the head text.
 	icon: string?,
@@ -695,7 +695,7 @@ export type CardProps = {
 --- A `tabs` strip's look (`p.variant`): `underline` (the default) or `segmented` (a pill well sized to its tabs).
 export type TabsVariant = "underline" | "segmented"
 
---- Panel props of an `overlay` node (through `tern.ui.node`), besides `head`, `anchor`, `size`, `modal`.
+--- Panel props of an `overlay` node (through `tsp.ui.node`), besides `head`, `anchor`, `size`, `modal`.
 export type OverlayProps = {
 	--- Head icon name.
 	icon: string?,
@@ -708,7 +708,7 @@ export type OverlayProps = {
 	[string]: any,
 }
 
---- A node of `tern.ui.tree`.
+--- A node of `tsp.ui.tree`.
 export type TreeNode = {
 	--- Its label.
 	label: Spans,
@@ -720,7 +720,7 @@ export type TreeNode = {
 	children: { TreeNode }?,
 }
 
---- A row of `tern.ui.list`.
+--- A row of `tsp.ui.list`.
 export type Item = {
 	--- Main text.
 	label: Spans,
@@ -737,7 +737,7 @@ export type Item = {
 --- How severe a diagnostic is.
 export type Severity = "error" | "warning" | "note" | "help"
 
---- A compiler or linter diagnostic for `tern.ui.diagnostic`.
+--- A compiler or linter diagnostic for `tsp.ui.diagnostic`.
 export type Diag = {
 	--- How severe it is (default `"error"`).
 	severity: Severity?,
@@ -759,7 +759,7 @@ export type Diag = {
 	suggestions: { { any } }?,
 }
 
---- A whitespace-aligned table read by `tern.parse.columns`.
+--- A whitespace-aligned table read by `tsp.parse.columns`.
 export type Columns = {
 	--- Header of each column.
 	head: { string },
@@ -768,10 +768,10 @@ export type Columns = {
 }
 
 --- An event from a node of a block or lens view (`{ev = "action", act = …, …}`). Blocks get only
---- action/select/activate/change/toggle/focus/edit/undo/scroll, and `send` (`id`, `text`: a prompt Tern submits into editor
+--- action/select/activate/change/toggle/focus/edit/undo/scroll, and `send` (`id`, `text`: a prompt TSP submits into editor
 --- `id`) once they list the "send" feature; lens events are not filtered. An action name containing
 --- `=` is split into `act` and `value`; `mods` lists `shift`/`ctrl`/`alt`/`meta`, present only when a modifier was
---- held. `change` comes from a clicked `tern.ui.el` checkbox/radio (`id`, `name`, `value`, `checked`)
+--- held. `change` comes from a clicked `tsp.ui.el` checkbox/radio (`id`, `name`, `value`, `checked`)
 --- or a native text field (`id`, `value`, `caret`, `anchor` as byte offsets). `scroll` comes from a `scroll` node with
 --- `report = true` once its view rests: `value = {top, left, view = {w, h}, content = {w, h}}` in CSS px. A drag in a
 --- `drag` container or onto a `drop` node arrives as one `action` on the release (see `Node.p`).
@@ -818,7 +818,7 @@ export type Key = {
 }
 
 --- What a block's `view` returns: the node tree of each region. A region's root node is never drawn, only its
---- `role` (as the region's data-role) and its children: wrap content in `tern.ui.col` (a bare `text` shows nothing,
+--- `role` (as the region's data-role) and its children: wrap content in `tsp.ui.col` (a bare `text` shows nothing,
 --- a bare `list` loses `selected`, `max` and its events).
 export type BlockView = {
 	--- The block's main area.
@@ -829,11 +829,11 @@ export type BlockView = {
 	layer: Node?,
 }
 
---- Host only: a block type, registered with `tern.block.define`; `S` is the block's state.
+--- Host only: a block type, registered with `tsp.block.define`; `S` is the block's state.
 export type BlockDef<S> = {
 	--- Creates the state from the launch `args` and the last `save` result (nil when new).
 	init: (cx: BlockCx, args: { string }, saved: any) -> S,
-	--- The view of `state`; Tern diffs it against the last one and sends the changes.
+	--- The view of `state`; TSP diffs it against the last one and sends the changes.
 	view: ((state: S, cx: BlockCx) -> BlockView)?,
 	--- Service model consumed by the restricted pane UI (required instead of `view` with manifest `ui`).
 	model: ((state: S, cx: BlockCx) -> any)?,
@@ -848,15 +848,15 @@ export type BlockDef<S> = {
 	event: ((state: S, ev: UiEvent, cx: BlockCx) -> ())?,
 	--- Opts into native editing of the view's editor/input fields: "edit" (a click places the caret, drag/⇧-arrows
 	--- select, edits arrive as `edit` events) and "undo" (⌃Z/⌘Z arrives as an `undo` event, not a key). "send" takes
-	--- the prompts Tern submits for the user, Carly or a plugin (`cx.agents:ask`): each arrives as a `send` event, and
+	--- the prompts TSP submits for the user, an agent or a plugin (`cx.agents:ask`): each arrives as a `send` event, and
 	--- only for an editor whose `sendable` prop is true.
 	features: { "edit" | "undo" | "send" }?,
 	--- How the surface sits in the pane (the `o` `mode`): "screen" (the default) fills it; "inline" grows down the
 	--- pane like a terminal transcript, `main` scrolling with the pane's scrollback while `dock` stays at its bottom.
 	mode: ("screen" | "inline")?,
 	--- Says the surface is a chat (the `o` `chat`): `main` holds a transcript and `dock` its composer, their nodes
-	--- marked with `chatPart` and `composerPart`. Tern draws it in the user's chat style and treats the pane as an
-	--- agent: it wears the Agent chip, and the Agents widget, `cx.agents` and Carly reach it.
+	--- marked with `chatPart` and `composerPart`. TSP draws it in the user's chat style and treats the pane as an
+	--- agent: it wears the Agent chip, and the Agents widget and `cx.agents` reach it.
 	chat: boolean?,
 	--- The face of the block's surface (the `o` `font`): "sans" sets people's text (labels, heads, kv, lists, tables)
 	--- in the UI face on 18px lines, `mono`/`num`/`path`/`key` spans included (`mono` and `num` with tabular figures),
@@ -903,7 +903,7 @@ export type LensLine = {
 	links: { LensLink },
 }
 
---- Host only: a command lens, registered with `tern.lens.define`; `S` is its state.
+--- Host only: a command lens, registered with `tsp.lens.define`; `S` is its state.
 export type LensDef<S> = {
 	--- Starts a capture; a lens cannot decline (the manifest's `match` decided).
 	open: (run: LensRun, cx: EffectCx) -> S,
@@ -925,13 +925,13 @@ export type SpawnSpec = {
 	args: { string },
 	--- Working directory (always set; only the daemon expands a leading `~` in a returned one).
 	cwd: string,
-	--- Only the variables the daemon sets for the pane (`TERN_IDENTITY`, `TERN_PANE`, `TERN_PANE_SOCKET`,
-	--- `TERN_WINDOW_KEY`, `TERN_WINDOW_SOCKET`, `TERN_EXE`, `TERN_LENSES`, `TERN_COMPLETE`, `TERN_BLOB_DIR`); the pane's base environment is the
-	--- login environment, not the daemon's (`tern.getenv` here reads the daemon's).
+	--- Only the variables the daemon sets for the pane (`TSP_IDENTITY`, `TSP_PANE`, `TSP_PANE_SOCKET`,
+	--- `TSP_WINDOW_KEY`, `TSP_WINDOW_SOCKET`, `TSP_EXE`, `TSP_LENSES`, `TSP_COMPLETE`, `TSP_BLOB_DIR`); the pane's base environment is the
+	--- login environment, not the daemon's (`tsp.getenv` here reads the daemon's).
 	env: { [string]: string },
 }
 
---- Host only: a chat session a pane is about to open again (after a restart, or in a fork), for the `reopen` hook. Tern
+--- Host only: a chat session a pane is about to open again (after a restart, or in a fork), for the `reopen` hook. TSP
 --- runs or types `command`, then the flag (`--resume`, `--restore`, `--fork`) and the session.
 export type ReopenEvent = {
 	--- The pane that ran the chat: the pane a restart starts again, or the pane a fork copies.
@@ -940,13 +940,13 @@ export type ReopenEvent = {
 	cwd: string,
 	--- The pane's shell (`/bin/zsh`), whose command line the result goes into.
 	shell: string,
-	--- `omp`, or `acp` for a `tern acp` chat.
+	--- `omp`, or `acp` for a `tsp acp` chat.
 	agent: "omp" | "acp",
-	--- An omp's session file, or a `tern acp` chat's `<agent>:<session>`.
+	--- An omp's session file, or a `tsp acp` chat's `<agent>:<session>`.
 	session: string,
 	--- `resume` or `restore` after a restart, `fork` in a fork.
 	how: "resume" | "restore" | "fork",
-	--- What runs before the flag: `omp` typed at a shell's prompt, an agent pane's own command, or `tern acp`; an
+	--- What runs before the flag: `omp` typed at a shell's prompt, an agent pane's own command, or `tsp acp`; an
 	--- earlier plugin's result.
 	command: string,
 	--- The command line the pane's shell was running (`sandbox -k omp`), when known.
@@ -955,14 +955,14 @@ export type ReopenEvent = {
 
 --- Native pane kinds; agent and plugin blocks are programs with terminal surfaces.
 export type PaneKind = "terminal" | "agent" | "plugin" | "browser" | "file" | "git"
-	| "database" | "notebook" | "board" | "canvas" | "procs" | "screen" | "profile" | "carly"
+	| "database" | "notebook" | "board" | "canvas" | "procs" | "screen" | "profile" | "agent"
 	| "workplane"
 
 --- A pane from host listing or window inspection; native blocks have no shell-state fields.
 export type PaneInfo = {
 	--- Pane id.
 	pane: number,
-	--- Working directory; in the window always a string (`""` when unknown), only `tern.pane.list` may give nil.
+	--- Working directory; in the window always a string (`""` when unknown), only `tsp.pane.list` may give nil.
 	cwd: string?,
 	--- Window inspection: program only for terminal/agent; host listing always supplies it.
 	program: string?,
@@ -1045,7 +1045,7 @@ export type BlockSelection = {
 	pane: number, kind: string, text: string, chars_clipped: boolean?,
 }
 
---- Tern's exposed block UI subtree, without ids, bounds or actions.
+--- TSP's exposed block UI subtree, without ids, bounds or actions.
 export type ViewNode = {
 	role: string, name: string?, value: (string | number)?, states: { string }?,
 	children: { ViewNode }?, more: number?,
@@ -1199,13 +1199,13 @@ declare extern type HostsCx with
 	function terminal(self, host: HostSpec?, opts: { cwd: string?, command: string? }?): number
 end
 
---- Browser automation's answer envelope, identical to tern browser.
+--- Browser automation's answer envelope, identical to tsp browser.
 export type BrowserResult = {
 	ok: { [string]: any }?,
 	error: { kind: string, message: string }?,
 }
 
---- An agent block in any session; unknown optional fields are tern.json.null.
+--- An agent block in any session; unknown optional fields are tsp.json.null.
 export type AgentBlock = {
 	pane: number, command: string?, model: string?, cwd: string,
 	state: "idle" | "working" | "waiting_input" | "exited", last_message: string?,
@@ -1222,9 +1222,9 @@ export type AgentMessage = {
 export type Agent = {
 	--- Pane id.
 	pane: number,
-	--- Sends Carly `message` as a scheduled run when the agent's turn ends (done, failed, exited or
-	--- closed), once, within 12 hours; the task id cancels it (`tern.carly.cancel`).
-	tocarly: (self: Agent, event: "finished", message: string) -> number,
+	--- Sends Agent `message` as a scheduled run when the agent's turn ends (done, failed, exited or
+	--- closed), once, within 12 hours; the task id cancels it (`tsp.agent.cancel`).
+	toagent: (self: Agent, event: "finished", message: string) -> number,
 }
 
 --- Window only: agent conversations; targets are pane ids, session resolve specs or `Agent` handles.
@@ -1234,7 +1234,7 @@ declare extern type AgentsCx with
 	--- The agent block a pane id or resolve spec names; errors when none does or the pane runs no agent.
 	function get(self, agent: number | string): Agent
 	--- Synchronously opens an agent; the window retains prompt until its composer reports sendable=true.
-	--- Omitted command/how use agent settings; queued prompts survive a Carly/plugin VM reset.
+	--- Omitted command/how use agent settings; queued prompts survive a Agent/plugin VM reset.
 	--- cwd "~"/"~/…" expands using the launch host's home. Native omp requires TSP send.
 	function start(self, opts: {
 		prompt: string, cwd: string, command: string?,
@@ -1246,7 +1246,7 @@ declare extern type AgentsCx with
 	function ask(self, agent: number | string | Agent, text: string): ()
 	--- Desktop async: resolves with last assistant text when idle; timeout is ms (default 30000).
 	--- Queued/newly submitted prompts are not idle; delivery errors reject the awaitable.
-	--- Carly uses await(...); plugins use :next(function(message, err, cx) ... end).
+	--- Agent uses await(...); plugins use :next(function(message, err, cx) ... end).
 	function wait(self, agent: number | string | Agent, opts: { timeout: number? }?): Awaitable<string?>
 	--- Last messages in chronological order (default 50, max 1000); last=0 returns none.
 	--- Reads the omp.session TSP chat, excluding chrome/thinking; non-omp agents return {}.
@@ -1305,7 +1305,7 @@ declare extern type ProcsCx with
 	function open(self): number
 	--- Record a local PID and open a profile block beside focus; await the top 25 self-heavy functions.
 	--- seconds defaults to 20 (1..3600). Unsupported profiling/OS errors fail the awaitable.
-	--- Plugins use :next(function(result, err, cx) ... end); Carly uses await(cx.procs:profile(pid, opts)).
+	--- Plugins use :next(function(result, err, cx) ... end); Agent uses await(cx.procs:profile(pid, opts)).
 	function profile(self, pid: number, options: { seconds: number? }?): Awaitable<ProcessProfile>
 end
 
@@ -1337,7 +1337,7 @@ export type GitStatus = {
 }
 --- Repository input: descriptor from repo(), path, local pane id, or session:resolve-style spec.
 export type GitTarget = GitRepo | string | number
---- Desktop window only: git block reads and mutations; await in Carly, :next(fn) in plugins.
+--- Desktop window only: git block reads and mutations; await in Agent, :next(fn) in plugins.
 declare extern type GitCx with
 	--- Finds a repository from path or local pane/spec (e.g. "@focused"), reporting branch/upstream/state.
 	function repo(self, path_or_pane: GitTarget): Awaitable<GitRepo>
@@ -1377,17 +1377,17 @@ export type SettingDescription = {
 
 --- Window only: the whole persisted preferences tree; headless changes remain ephemeral.
 declare extern type SettingsCx with
-	--- Reads a dotted preference or subtree: get("carly.model"), get("sqlite.drop").
+	--- Reads a dotted preference or subtree: get("agent.model"), get("sqlite.drop").
 	function get(self, key: string): any
 	--- Validates and applies one preference; returns its effective (clamped) value.
 	--- Root keys match settings.json; terminal.font_size also aliases font_size. nil clears options.
 	function set(self, key: string, value: any): any
 	--- Atomically validates a dotted-key table or nested patch; returns effective preferences.
-	--- Example: set_many({["carly.model"] = "@smol", notebook = {start_on_open = true}}).
+	--- Example: set_many({["agent.model"] = "@smol", notebook = {start_on_open = true}}).
 	--- Unknown/type-invalid keys and overlapping paths fail before any changes.
 	function set_many(self, values: {[string]: any}): {[string]: any}
 	--- Lists every leaf's dotted key and current value; prefix filters without hiding any domain.
-	--- Unset optional values stay present as tern.json.null; get(key) returns nil instead.
+	--- Unset optional values stay present as tsp.json.null; get(key) returns nil instead.
 	function list(self, prefix: string?): {[string]: any}
 	--- Describes type, enum spellings, clamp range, default and existing preference documentation.
 	function describe(self, key: string): SettingDescription
@@ -1407,7 +1407,7 @@ end
 --- An opaque VM-local connection id returned by cx.db:open; not a pane id.
 export type Database = number
 
---- Exact SQL cells: NULL is tern.json.null, blobs are bytes, large integers are decimal text.
+--- Exact SQL cells: NULL is tsp.json.null, blobs are bytes, large integers are decimal text.
 --- Nonfinite reals use {real = "inf" | "-inf"}; finite values are ordinary numbers.
 export type DbCell = number | string | JsonNull
 	| { integer: string } | { real: string } | { blob: { number } }
@@ -1443,7 +1443,7 @@ declare extern type DbCx with
 	--- Executes one row-producing read-only statement; writes are refused even on writable handles.
 	function query(self, db: Database, sql: string, opts: DbQueryOptions?): Awaitable<DbResult>
 	--- Runs SQL statements only for explicitly writable opens; SQLite failures fail the awaitable.
-	--- Writes autocommit unless SQL explicitly begins a transaction; success returns tern.json.null.
+	--- Writes autocommit unless SQL explicitly begins a transaction; success returns tsp.json.null.
 	function exec(self, db: Database, sql: string): Awaitable<JsonNull>
 end
 
@@ -1465,7 +1465,7 @@ export type BoardSnapshot = {
 		cards: {{id: BoardId, text: string, done: boolean, tags: {string}, due: string?}}}},
 }
 --- Desktop Markdown task boards; all except open return awaitables.
---- Carly uses await(...); plugins use :next(function(result, err, cx) ... end).
+--- Agent uses await(...); plugins use :next(function(result, err, cx) ... end).
 declare extern type BoardCx with
 	--- Opens or reveals a board; relative paths use focused local cwd; returns its pane.
 	function open(self, path: string, opts: {how: "default" | "beside" | "below" | "tab" | "pip" | "preview"}?): number
@@ -1495,9 +1495,9 @@ end
 
 --- Window only: shared browser automation, including snapshot and ref-based act.
 declare extern type BrowserCx with
-	--- Runs a tern browser op; await in Carly, :next(function(result, err, cx) ... end) in plugins.
-	--- Carly and plugins share the same browser operations; snapshot/state/blocks/events are reads.
-	--- Browser failures resolve with result.error; snapshot never enables Tern's driver/dialog policy.
+	--- Runs a tsp browser op; await in Agent, :next(function(result, err, cx) ... end) in plugins.
+	--- Agent and plugins share the same browser operations; snapshot/state/blocks/events are reads.
+	--- Browser failures resolve with result.error; snapshot never enables TSP's driver/dialog policy.
 	--- {op = "pick", block = id} waits for the user to click an element (Escape cancels):
 	--- ok = {picked = {ref, selector, tag, role, name?, text?, value?, box}, url, title} or
 	--- {cancelled = true, url, title}; act takes picked.ref.
@@ -1512,7 +1512,7 @@ export type ScreenDisplay = {
 }
 --- Window only: discover displays and share them in screen panes.
 declare extern type ScreenCx with
-	--- Lists local display ids/names/pixel sizes; await in Carly or use :next in plugins.
+	--- Lists local display ids/names/pixel sizes; await in Agent or use :next in plugins.
 	function displays(self): Awaitable<{ScreenDisplay}>
 	--- Shares display id (nil or "main" picks primary); how is "view" (default) or "control".
 	function share(self, display: string?, opts: {how: "view" | "control"}?): number
@@ -1526,7 +1526,7 @@ end
 export type Corner = "tl" | "tr" | "bl" | "br"
 --- Window only: a tab menu color label.
 export type TabColor = "red" | "orange" | "yellow" | "green" | "teal" | "blue" | "purple" | "pink"
---- Reveal a result (default true); plugins and Carly share the same defaults.
+--- Reveal a result (default true); plugins and Agent share the same defaults.
 export type Reveal = { focus: boolean? }
 --- Window only: `cx.layout:float` options. `size = {w, h}` sets its glance size (focusing still grows it): each
 --- value up to 1 is that share of the frame it floats over, above 1 about that many terminal cells (columns wide,
@@ -1560,7 +1560,7 @@ export type Arrange = { session: (number | string)?, tabs: { TabGroup }, rest: (
 --- A resulting tab, in one-based session order.
 export type TabArrangement = { id: number, position: number, name: string, blocks: { number } }
 
---- A tab, as `tern.chrome.tab_title` and `cx.session:tabs()` see it.
+--- A tab, as `tsp.chrome.tab_title` and `cx.session:tabs()` see it.
 export type TabInfo = {
 	--- Tab id.
 	id: number,
@@ -1601,7 +1601,7 @@ export type StatusSegment = {
 --- How a widget draws: its text alone, or a bar, ring or sparkline before it.
 export type WidgetStyle = "text" | "bar" | "ring" | "graph"
 
---- A widget a plugin offers the widget bar (`tern.chrome.widget`), from either half.
+--- A widget a plugin offers the widget bar (`tsp.chrome.widget`), from either half.
 export type WidgetSpec = {
 	--- Its name in the bar's editor.
 	name: string,
@@ -1613,7 +1613,7 @@ export type WidgetSpec = {
 	styles: { WidgetStyle }?,
 	--- What it shows; nil shows nothing. A pure formatter: 4 ms. In a window half it gets the focused pane (nil
 	--- when no pane is focused) and is cached per input like the other chrome formatters; in the host half it
-	--- gets nil and runs when the widget is registered and at each `tern.chrome.refresh`.
+	--- gets nil and runs when the widget is registered and at each `tsp.chrome.refresh`.
 	render: (pane: StatusPaneInfo?) -> WidgetView?,
 }
 
@@ -1648,7 +1648,7 @@ export type WidgetCardRow = {
 	--- Its text (≤ 200 characters).
 	text: string,
 	--- Link the text opens as a plugin view's `href` span does (⌘-click, PC Ctrl-click): an http(s) URL with a
-	--- host, a `file:` URL, or a `tern-<plugin>:` URL `tern.route.link` handlers claim.
+	--- host, a `file:` URL, or a `tsp-<plugin>:` URL `tsp.route.link` handlers claim.
 	href: string?,
 	--- Tone of the text (`"accent"`, `"muted"`, `"ok"`, `"warn"`, `"error"`; the row's `data-tone`).
 	tone: string?,
@@ -1664,7 +1664,7 @@ export type WidgetCardButton = {
 	label: string,
 }
 
---- A click on a button of a widget's card (`tern.on("widget_action", …)`): in the half that offers the
+--- A click on a button of a widget's card (`tsp.on("widget_action", …)`): in the half that offers the
 --- widget (the window half when both do).
 export type WidgetActionEvent = {
 	--- The widget's id within the plugin.
@@ -1680,9 +1680,9 @@ export type WidgetActionEvent = {
 --- A zero-based position as language servers count it: `character` counts UTF-16 code units.
 export type EditorPosition = { line: number, character: number }
 
---- Window only: the pointer rests on a word in a native file editor (`tern.on("editor_hover", …)`), or the Hover
+--- Window only: the pointer rests on a word in a native file editor (`tsp.on("editor_hover", …)`), or the Hover
 --- command runs at the caret. Every plugin's handlers hear it; the first `ev:reply` fills the hover card, in place of
---- the language server's. Answer later (after `tern.process.run`, a timer or a `cx` call) while the hover is current:
+--- the language server's. Answer later (after `tsp.process.run`, a timer or a `cx` call) while the hover is current:
 --- it ends when the pointer leaves the word, the text changes or the pane closes.
 export type EditorHover = {
 	--- The file pane.
@@ -1693,7 +1693,7 @@ export type EditorHover = {
 	path: string,
 	--- The file's `file://` URI.
 	uri: string,
-	--- Its language server language id (`"rust"`, `"swift"`), when Tern knows one.
+	--- Its language server language id (`"rust"`, `"swift"`), when TSP knows one.
 	language: string?,
 	--- The text version the position belongs to.
 	revision: number,
@@ -1712,7 +1712,7 @@ export type EditorHover = {
 	reply: (self: EditorHover, markdown: string) -> boolean,
 }
 
---- Window only: the Files pane as a `tern.files.button` handler sees it.
+--- Window only: the Files pane as a `tsp.files.button` handler sees it.
 export type FilesInfo = {
 	--- The folder the pane shows, absolute on its host; nil when it shows none.
 	root: string?,
@@ -1725,7 +1725,7 @@ export type FilesInfo = {
 	tab: "files" | "changes" | "refs",
 }
 
---- Window only: a Files pane header button for `tern.files.button`.
+--- Window only: a Files pane header button for `tsp.files.button`.
 export type FilesButtonDef = {
 	--- Id within the plugin (`data-id` on the button).
 	id: string,
@@ -1737,7 +1737,7 @@ export type FilesButtonDef = {
 	run: (files: FilesInfo, cx: WindowCx) -> (),
 }
 
---- Window only: a palette command for `tern.command`.
+--- Window only: a palette command for `tsp.command`.
 export type CommandDef = {
 	--- Id; the action name is `plugin.<plugin>.<id>`.
 	id: string,
@@ -1755,7 +1755,7 @@ export type CommandDef = {
 	run: (cx: WindowCx) -> (),
 }
 
---- Window only: a file open that `tern.route.open` may claim.
+--- Window only: a file open that `tsp.route.open` may claim.
 export type OpenRequest = {
 	--- Absolute path.
 	path: string,
@@ -1771,7 +1771,7 @@ export type OpenRequest = {
 	origin: Origin,
 }
 
---- Window only: a link click that `tern.route.link` may claim.
+--- Window only: a link click that `tsp.route.link` may claim.
 export type LinkRequest = {
 	--- The URL.
 	url: string,
@@ -1795,7 +1795,7 @@ export type RouteDecision = {
 	path: string?,
 	--- Where the rewritten path opens.
 	how: How?,
-	--- True when the plugin handled it; nothing else runs (`tern open` succeeds without a block for that file).
+	--- True when the plugin handled it; nothing else runs (`tsp open` succeeds without a block for that file).
 	handled: boolean?,
 }
 
@@ -1873,7 +1873,7 @@ export type PaneExitedEvent = {
 	status: number,
 }
 
---- `process_exit` payload: a `tern.process.run` or `tern.process.spawn` child ended after the VM that started it was
+--- `process_exit` payload: a `tsp.process.run` or `tsp.process.spawn` child ended after the VM that started it was
 --- gone (a reload, or a daemon upgrade in place), so its callbacks went with that VM.
 export type ProcessExitEvent = {
 	--- Its process id.
@@ -1932,7 +1932,7 @@ export type FloatMovedEvent = {
 	docked: Dir?,
 }
 
---- Window only: `session_ended` payload: a session went away (closed here or elsewhere, `tern kill session`, or
+--- Window only: `session_ended` payload: a session went away (closed here or elsewhere, `tsp kill session`, or
 --- an `--end-on-success` block that exited 0). A shown one's window already shows the session it showed before.
 export type SessionEndedEvent = {
 	--- Session id, as `cx.session:sessions()` gave it.
@@ -1966,10 +1966,10 @@ export type TabEvent = {
 	tab: number,
 }
 
---- `tern.json.null`: stands for JSON null in tables (Lua nil can't).
+--- `tsp.json.null`: stands for JSON null in tables (Lua nil can't).
 declare extern type JsonNull with end
 
---- A pending `tern.timer`.
+--- A pending `tsp.timer`.
 declare extern type TimerHandle with
 	--- Cancels the timer; no effect once it fired.
 	function cancel(self): ()
@@ -2016,7 +2016,7 @@ declare extern type BlockCx extends EffectCx with
 	function save(self): ()
 	--- Ends the block with exit `code`.
 	function exit(self, code: number): ()
-	--- Sends raw TSP frame ops. `{ "focus", id }` gives an `editor` or `input` the caret; `{ "focus", tern.json.null }`
+	--- Sends raw TSP frame ops. `{ "focus", id }` gives an `editor` or `input` the caret; `{ "focus", tsp.json.null }`
 	--- (or a node of another kind) leaves no field focused and ends the user's typing: a touch keyboard goes down.
 	function frame(self, ops: { any }): ()
 	--- Stores `bytes` of type `mime` (`"image/png"`); returns the blob id for an `image` node's `blob` prop.
@@ -2027,7 +2027,7 @@ declare extern type BlockCx extends EffectCx with
 	function status(self, state: BlockState?, opts: BlockStatus?): ()
 end
 
---- A running child of `tern.process.spawn`.
+--- A running child of `tsp.process.spawn`.
 declare extern type Child with
 	--- Its process id.
 	pid: number
@@ -2089,7 +2089,7 @@ export type CanvasInfo = {
 	title: string,
 	--- Purpose and authorized actions.
 	about: string,
-	--- Creating plugin id, or carly.
+	--- Creating plugin id, or agent.
 	owner: string,
 	--- Current drawn root.
 	view: Node?,
@@ -2103,7 +2103,7 @@ export type CanvasAction = {
 	pane: number,
 	--- Named action.
 	act: string,
-	--- Clicked node's visible text, quoted as data in Carly's fallback turn.
+	--- Clicked node's visible text, quoted as data in Agent's fallback turn.
 	text: string?,
 	--- Canvas title.
 	title: string?,
@@ -2180,7 +2180,7 @@ declare extern type DocsCx with
 	function search(self, path: string, query: string): Awaitable<{DocMatch}>
 end
 
---- Persistent panels of UI nodes (`tern.canvas` blocks), capped at 256 KiB per update, 2000 nodes
+--- Persistent panels of UI nodes (`tsp.canvas` blocks), capped at 256 KiB per update, 2000 nodes
 --- and depth 32. Not whiteboards: canvas blocks (kind `canvas`) are `cx.whiteboard`'s.
 declare extern type CanvasCx with
 	--- Opens an owner-tagged canvas; unavailable hosts return nil and an error. Unknown fields raise.
@@ -2350,7 +2350,7 @@ declare extern type SessionCx with
 	function selection(self, pane: (number | string)?, opts: { max_chars: number? }?): BlockSelection?
 	--- A capped TSP tree for the live surface or newest retained surface.
 	function surface(self, pane: number | string, opts: SurfaceOpts?): (SurfaceTree | string)?
-	--- Tern's block UI accessibility subtree; nil when hidden or not mounted.
+	--- TSP's block UI accessibility subtree; nil when hidden or not mounted.
 	function view(self, pane: number | string, opts: SurfaceOpts?): (ViewNode | string)?
 	--- Sends a TSP event such as {ev = "action", id = "main.button", act = "click"}; a canvas takes
 	--- only action events and delivers them to its owner as clicks once the caller returns.
@@ -2368,7 +2368,7 @@ declare extern type SessionCx with
 	--- Native and Ready plugin block types on this window's current host.
 	function block_types(self): { BlockTypeInfo }
 	--- Desktop: waits for the pane's shell command to finish (OSC 133), or the deadline; returns its output text.
-	--- Defaults to 30000 ms, capped at 120000; a closed pane fails. Plugins use :next; Carly uses await.
+	--- Defaults to 30000 ms, capped at 120000; a closed pane fails. Plugins use :next; Agent uses await.
 	function settle(self, pane: number, ms: number?): Awaitable<string>
 end
 
@@ -2436,7 +2436,7 @@ export type NotebookCell = {
 	outputs: { NotebookOutput },
 }
 
---- Live kernel details; absent values are tern.json.null in returned tables.
+--- Live kernel details; absent values are tsp.json.null in returned tables.
 export type NotebookKernel = {
 	status: "not_started" | "starting" | "idle" | "busy" | "dead",
 	label: string, python: string?, version: string?, implementation: string?,
@@ -2472,7 +2472,7 @@ export type DatasetRange = { from: number?, rows: number? }
 export type DatasetPage = { revision: number, len: number, rows: { { key: number, record: any } } }
 declare extern type CapabilityCx with
 	--- Host-authorize a read-only terminal or private web leaf in this plugin's running pane (a pane id)
-	--- or one of its own window mounts (a `tern.ui.mount` id). `token` names that replica's nativeLeaves
+	--- or one of its own window mounts (a `tsp.ui.mount` id). `token` names that replica's nativeLeaves
 	--- request. `source` is an existing pane on the recipient's connection, never a URL.
 	function embed(self, kind: "terminal" | "web", recipient: number | string, token: string, source: number): ()
 	--- Every method below reaches only the names in plugin.toml `capabilities` that the user approved
@@ -2490,7 +2490,7 @@ declare extern type CapabilityCx with
 end
 
 --- Window only: the `cx` of window handlers, valid only during the call.
---- Plugins and Carly share ordinary window capabilities, reveal defaults and raw closes.
+--- Plugins and Agent share ordinary window capabilities, reveal defaults and raw closes.
 --- Argument validation, target lookup and operation errors still apply.
 declare extern type WindowCx with
 	cap: CapabilityCx
@@ -2502,7 +2502,7 @@ declare extern type WindowCx with
 	hosts: HostsCx
 	--- Pane and tab arrangement.
 	layout: LayoutCx
-	--- Owner-tagged persistent panels of UI nodes (`tern.canvas`), not whiteboards.
+	--- Owner-tagged persistent panels of UI nodes (`tsp.canvas`), not whiteboards.
 	canvas: CanvasCx
 	--- Whiteboards (canvas blocks): shapes read and edited by id (desktop only).
 	whiteboard: WhiteboardCx
@@ -2530,7 +2530,7 @@ declare extern type WindowCx with
 	screen: ScreenCx
 	--- Types `text` into `pane` (end with `"\r"` to run it).
 	function run(self, pane: number, text: string): ()
-	--- Opens a file path or URL (plugin calls skip routes; Carly files use origin `carly`, URLs use link routes).
+	--- Opens a file path or URL (plugin calls skip routes; Agent files use origin `agent`, URLs use link routes).
 	function open(self, target: string, how: How?, reveal: Reveal?): ()
 	--- Opens a plugin block of `kind` (`"plugin.kind"`) on the window's current host; returns its pane (nil, with no
 	--- toast, when no Ready plugin there defines it).
@@ -2538,10 +2538,10 @@ declare extern type WindowCx with
 	--- Runs a built-in command by id (`"new_tab"`; built-in ids only, else ``unknown command `<id>` ``); overrides don't re-run.
 	function command(self, id: string): ()
 	--- Runs any action name, including plugin.<id>.<command> and keymap/view actions.
-	--- Plugins and Carly use the same ordinary action dispatch.
+	--- Plugins and Agent use the same ordinary action dispatch.
 	function action(self, name: string): ()
-	--- Opens Carly and asks a shown question from a plugin callback.
-	function ask_carly(self, text: string): ()
+	--- Opens Agent and asks a shown question from a plugin callback.
+	function ask_agent(self, text: string): ()
 	--- Asks the user to choose one of `opts.items` in a picker over the focused pane; resolves with
 	--- the chosen item (the table passed in), nil when the user dismissed the picker.
 	function pick(self, opts: PickOptions): Awaitable<PickItem?>
@@ -2550,16 +2550,16 @@ declare extern type WindowCx with
 	function prompt(self, opts: PromptOptions?): Awaitable<string?>
 	--- Shows a toast; `sub` is a secondary line.
 	function toast(self, level: ToastLevel, text: string, sub: string?): ()
-	--- Plugins only: posts a system notification under Tern's name while Tern is not the active app; true when it
-	--- posted, false while Tern is active (toast instead). A click brings Tern forward on `pane` and delivers
+	--- Plugins only: posts a system notification under TSP's name while TSP is not the active app; true when it
+	--- posted, false while TSP is active (toast instead). A click brings TSP forward on `pane` and delivers
 	--- `notification_action` (NotificationActionEvent) to this plugin.
 	function notify(self, opts: NotifyOptions): boolean
 	--- Plugins only: takes back this plugin's notification `id` (default `""`), shown or not.
 	function remove_notification(self, id: string?): ()
 	--- Copies `text` to the clipboard.
 	function copy(self, text: string): ()
-	--- This window's key, as `tern … --window KEY` takes it and `tern inspect` lists it (`""` for the first
-	--- window). Processes `tern.process.run` starts in the window context get it as `TERN_WINDOW_KEY`.
+	--- This window's key, as `tsp … --window KEY` takes it and `tsp inspect` lists it (`""` for the first
+	--- window). Processes `tsp.process.run` starts in the window context get it as `TSP_WINDOW_KEY`.
 	function window_key(self): string
 end
 
@@ -2571,7 +2571,7 @@ export type PickItem = {
 	detail: string?,
 	--- Heading over a run of consecutive items with the same group.
 	group: string?,
-	--- A Tern icon name (default: the picker's icon).
+	--- A TSP icon name (default: the picker's icon).
 	icon: string?,
 	--- Shows a check: the current choice.
 	current: boolean?,
@@ -2588,15 +2588,15 @@ export type NotifyOptions = {
 	id: string?,
 	--- `false` posts it without a sound.
 	sound: boolean?,
-	--- A block (usually one of this plugin's) a click brings Tern forward on.
+	--- A block (usually one of this plugin's) a click brings TSP forward on.
 	pane: number?,
 }
 
---- Window only: a click on one of this plugin's notifications (`tern.on("notification_action", …)`).
+--- Window only: a click on one of this plugin's notifications (`tsp.on("notification_action", …)`).
 export type NotificationActionEvent = {
 	--- The `id` it was posted with (`""` without one).
 	id: string,
-	--- The block Tern came forward on; nil when it named none or the block closed.
+	--- The block TSP came forward on; nil when it named none or the block closed.
 	pane: number?,
 }
 
@@ -2606,7 +2606,7 @@ export type PickOptions = {
 	items: { PickItem },
 	--- The empty field's hint, also the picker's accessible name.
 	placeholder: string?,
-	--- The field's Tern icon name (default `puzzle`).
+	--- The field's TSP icon name (default `puzzle`).
 	icon: string?,
 	--- What ↵ does, in the key legend (default `select`).
 	action: string?,
@@ -2618,13 +2618,13 @@ export type PromptOptions = {
 	value: string?,
 	--- The empty field's hint, also the field's accessible name.
 	placeholder: string?,
-	--- The field's Tern icon name (default `puzzle`).
+	--- The field's TSP icon name (default `puzzle`).
 	icon: string?,
 	--- What ↵ does, in the key legend (default `confirm`).
 	action: string?,
 }
 
---- Desktop window only: durable Carly task. Exactly one of when/on is required.
+--- Desktop window only: durable Agent task. Exactly one of when/on is required.
 export type TaskSpec = {
 	--- Nonempty title, at most 60 characters.
 	title: string,
@@ -2661,7 +2661,7 @@ export type TaskRun = {
 export type TaskInfo = TaskSpec & {
 	id: number,
 	window: string,
-	by: string, -- "carly", "user", "plugin:<id>" or "heartbeat"
+	by: string, -- "agent", "user", "plugin:<id>" or "heartbeat"
 	paused: boolean,
 	next: string?, -- RFC 3339; nil for event tasks
 	runs: { TaskRun }, -- last ten runs
@@ -2670,7 +2670,7 @@ export type TaskInfo = TaskSpec & {
 --- The marker `ExportCall:wait` returns: an export returns it to answer from a later callback.
 declare extern type ExportWait with end
 
---- Callback-safe handle for one Carly export; retained after its scoped cx expires.
+--- Callback-safe handle for one Agent export; retained after its scoped cx expires.
 declare extern type ExportCall with
 	--- True after cancellation, expiry, reply or plugin reload.
 	cancelled: boolean
@@ -2691,7 +2691,7 @@ export type ExportSpec = {
 	doc: string,
 }
 
-declare tern: {
+declare tsp: {
 	--- Pure pane UI only. These helpers render keyed native markup and do not reach the service.
 	kit: {
 		badge:(PaneUI,string,string,string,string?)->string,
@@ -2731,11 +2731,11 @@ declare tern: {
 				onActivate:((ui:PaneUI,id:string,ev:PaneEvent)->())?,
 				cell:((cell:any,row:any,column:any,value:any)->())?}?)->any,
 	},
-	--- Window only: exports/context, durable scheduling and Carly canvas handlers.
-	carly: {
+	--- Window only: exports/context, durable scheduling and Agent canvas handlers.
+	agent: {
 		--- Registers/replaces an export; name matches [a-z][a-z0-9_]{0,23}, max 16.
 		--- Receives positional JSON-safe args followed by a fresh cx and ExportCall.
-		--- Carly calls await(plugins[id][name](...)); returns cross as one value or an array.
+		--- Agent calls await(plugins[id][name](...)); returns cross as one value or an array.
 		export: (name: string, spec: ExportSpec, fn: (...any) -> ...any) -> (),
 		--- Registers/replaces request data; fn(cx) returns string or nil, budget 4 ms.
 		--- Loaded providers appear, capped at 400 chars each and 1600 total.
@@ -2747,7 +2747,7 @@ declare tern: {
 		tasks: () -> { TaskInfo },
 		--- False when missing; built-in heartbeat task 0 cannot be deleted.
 		cancel: (id: number) -> boolean,
-		--- Carly VM only: canvas action handler; return true to suppress the quoted fallback turn.
+		--- agent VM only: canvas action handler; return true to suppress the quoted fallback turn.
 		on_canvas: (fn: (ev: CanvasAction, cx: WindowCx) -> boolean?) -> (),
 	},
 	--- Which half of the plugin this VM runs.
@@ -2759,8 +2759,8 @@ declare tern: {
 	--- Plugin translations and locale-sensitive formatting.
 	i18n: I18nApi,
 
-	--- Logging to Tern's log (target `tern::plugin`); arguments are joined with tabs via `tostring` (global `print` is `info`).
-	--- The default filter drops info/debug: set e.g. `STENCIL_LOG=warn,stencil=info,tern::plugin=debug`.
+	--- Logging to TSP's log (target `tsp::plugin`); arguments are joined with tabs via `tostring` (global `print` is `info`).
+	--- The default filter drops info/debug: set e.g. `TSP_LOG=warn,tsp::plugin=debug`.
 	log: {
 		--- Logs at debug level.
 		debug: (...any) -> (),
@@ -2790,7 +2790,7 @@ declare tern: {
 		--- Encodes `bytes` in the standard alphabet with padding; `url = true` uses the URL-safe alphabet without padding.
 		encode: (bytes: string, opts: { url: boolean? }?) -> string,
 		--- Decodes the standard or URL-safe alphabet, padding optional, ASCII whitespace ignored;
-		--- invalid input raises `tern.base64.decode: <reason>`.
+		--- invalid input raises `tsp.base64.decode: <reason>`.
 		decode: (text: string) -> string,
 	},
 
@@ -2820,7 +2820,7 @@ declare tern: {
 		set: (key: string, value: any) -> (),
 	},
 
-	--- Window only (plugin halves, not Carly's VM): this plugin's secrets in the system keychain, account
+	--- Window only (plugin halves, not agent VM): this plugin's secrets in the system keychain, account
 	--- `plugin.<id>.<name>`; headless sessions keep them in memory. Names match [a-z0-9][a-z0-9._-]{0,63}.
 	--- Bad names, values over 64 KiB and store failures fail the awaitable.
 	secrets: {
@@ -2860,7 +2860,7 @@ declare tern: {
 			& ((argv: { string }, cb: (result: ProcessResult, cx: WindowCx?) -> ()) -> ())
 			& ((argv: { string }, opts: ProcessOptions?) -> Awaitable<ProcessResult>),
 		--- Starts `argv` and returns its handle at once; its output streams to `opts.stdout` and `opts.stderr` and its
-		--- end to `opts.exit`, each on the VM's thread. Spawn failures raise. Raises on iOS and in Carly's VM.
+		--- end to `opts.exit`, each on the VM's thread. Spawn failures raise. Raises on iOS and in agent VM.
 		--- At most 16 MiB of output wait for the callbacks; past that the child's writes block until they catch up.
 		--- A child still running when its VM goes (a reload, a daemon upgrade in place) has its stdin closed and runs
 		--- on; its end comes as a `process_exit` event in the plugin's new VM. Stop the children you supervise in
@@ -2874,7 +2874,7 @@ declare tern: {
 		& ((url: string, cb: (result: FetchResult, cx: WindowCx?) -> ()) -> ())
 		& ((url: string, opts: FetchOptions?) -> Awaitable<FetchResult>),
 
-	--- View builders, the same ones Tern's built-in lenses use, and in a window entry its mounts (`UiMounts`).
+	--- View builders, the same ones TSP's built-in lenses use, and in a window entry its mounts (`UiMounts`).
 	ui: UiMounts & {
 		--- A span of `t` styled with the tokens `s`.
 		span: (t: string, s: string?) -> Span,
@@ -2945,7 +2945,7 @@ declare tern: {
 		el: (tag: string, props: { [string]: any }?, children: { Node }?) -> Node,
 	},
 
-	--- Output parsers, the same ones Tern's built-in lenses use.
+	--- Output parsers, the same ones TSP's built-in lenses use.
 	parse: {
 		--- Reads whitespace-aligned lines (the first is the header) as a table; nil for prose.
 		columns: (lines: { string }) -> Columns?,
@@ -3034,13 +3034,13 @@ declare tern: {
 		--- Offers widget `id` (`^[a-z][a-z0-9-]{0,31}$`) to the widget bar, where the user places it (palette › Edit
 		--- widgets…) as `<plugin>/<id>`. Registering an id again replaces it in place; nil takes it away. Raises on a
 		--- bad id, a missing name or render, an unknown icon or style. In the host half, `render` runs on the host
-		--- (the session daemon) with no pane, when the widget is registered and at each `tern.chrome.refresh`; what
+		--- (the session daemon) with no pane, when the widget is registered and at each `tsp.chrome.refresh`; what
 		--- it returns reaches every window attached to that host, on this machine or another, so a widget can show
 		--- state only the host has. A window half's widget of the same id wins in its window; with several hosts
 		--- offering it, the focused pane's host's shows.
 		widget: (id: string, spec: WidgetSpec?) -> (),
 		--- Window only: the icon tabs, pane rows and parked cards show for `program`: a program key (`codex`, `vim`,
-		--- `shell`; the icons' `data-program`) or a command name (`nvim`, `npm`; `TabInfo.program`). `icon` is a Tern
+		--- `shell`; the icons' `data-program`) or a command name (`nvim`, `npm`; `TabInfo.program`). `icon` is a TSP
 		--- icon name (`provider-openai`, `provider:openai`, `sparkle`); nil takes this plugin's choice back. Wins over
 		--- the `program_icons` setting; the first plugin in id order wins a program. Raises on an unknown icon.
 		program_icon: (program: string, icon: string?) -> (),
@@ -3056,18 +3056,18 @@ declare tern: {
 	files: {
 		--- Window only: adds a button to the Files pane's header, before More (`.ft-plugin[data-plugin][data-id]`);
 		--- a click runs `run` with the pane's folder and selection (hook `files button <id>`, 50 ms). Registering an
-		--- `id` again replaces that button in place. Raises ``tern.files.button: bad id `<id>` ``.
+		--- `id` again replaces that button in place. Raises ``tsp.files.button: bad id `<id>` ``.
 		button: (def: FilesButtonDef) -> (),
 	},
 
 	--- Window only: installs global CSS as sheet `plugin:local:<id>:<name>`, replacing an earlier one of that name.
 	--- Plugin blocks carry `data-surface="plugin.<plugin>.<block>"` on `.sf-main`/`.sf-dock`/`.sf-layer`; lens blocks
-	--- are `.sf-block[data-role='lens.plugin.<plugin>.<lens>']`. The web tab runs no window entry, so `tern.css`
+	--- are `.sf-block[data-role='lens.plugin.<plugin>.<lens>']`. The web tab runs no window entry, so `tsp.css`
 	--- sheets don't reach it; manifest `styles` do.
 	css: (name: string, source: string) -> (),
 }
 
---- `tern.ui`'s window mounts: the plugin's `ui` bundle in a window slot or one of its own lens blocks, with no pane.
+--- `tsp.ui`'s window mounts: the plugin's `ui` bundle in a window slot or one of its own lens blocks, with no pane.
 export type UiMounts = {
 	--- Window only: mounts (or replaces) mount `id` (letters, digits, `_`, `-`). `slot` is `"sidebar.panel"`,
 	--- `"statusbar.widget"`, `"statusbar.popover"`, `"overlay.modal"`, `"context.menu"` or `"inline.lens"`; a lens mount
@@ -3083,7 +3083,7 @@ export type UiMounts = {
 	unmount: (id: string) -> boolean,
 }
 
---- `tern.ui.mount`'s spec.
+--- `tsp.ui.mount`'s spec.
 export type UiMount = {
 	--- The `[ui.<name>]` entry to mount (`"main"` when absent).
 	ui: string?,

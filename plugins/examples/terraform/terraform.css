@@ -1,5 +1,5 @@
 /* The terraform plan lens. Every rule is scoped by the lens block's role, so
-   the sheet touches nothing else; colors come from Tern's tone variables, so
+   the sheet touches nothing else; colors come from TSP's tone variables, so
    light and dark themes both follow. */
 
 /* A plan that destroys or replaces something: a quiet danger wash rather than a side stripe. */

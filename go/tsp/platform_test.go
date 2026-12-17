@@ -10,8 +10,8 @@ import (
 	"time"
 )
 
-// TestDefaultFraming pins the auto-detection rules: real Tern keeps APC,
-// ConPTY (Windows or WSL) needs OSC, everything else keeps APC.
+// TestDefaultFraming pins the auto-detection rules: ConPTY (Windows or WSL)
+// needs OSC 877; every other terminal keeps APC.
 func TestDefaultFraming(t *testing.T) {
 	env := func(values map[string]string) func(string) string {
 		return func(key string) string { return values[key] }
@@ -28,11 +28,8 @@ func TestDefaultFraming(t *testing.T) {
 		{"wsl interop", "linux", map[string]string{"WSL_INTEROP": "/run/WSL/1_interop"}, FramingOSC},
 		{"linux", "linux", nil, FramingAPC},
 		{"mac zeta", "darwin", map[string]string{"ZETA_TERMINAL": "1"}, FramingAPC},
-		{"tern windows", "windows", map[string]string{"TERM_PROGRAM": "tern"}, FramingAPC},
-		{"zeta tern windows", "windows", map[string]string{"TERM_PROGRAM": "tern", "ZETA_TERMINAL": "1"}, FramingOSC},
-		{"zeta wave windows", "windows", map[string]string{"TERM_PROGRAM": "waveterm", "WAVETERM": `C:\Zeta\ZetaTerminal.exe`}, FramingOSC},
-		{"wave linux", "linux", map[string]string{"TERM_PROGRAM": "waveterm", "WAVETERM": `C:\Wave\wave.exe`}, FramingAPC},
-		{"zeta wave linux", "linux", map[string]string{"TERM_PROGRAM": "waveterm", "WAVETERM": `C:\Zeta\ZetaTerminal.exe`}, FramingAPC},
+		{"zeta terminal windows", "windows", map[string]string{"TERM_PROGRAM": "zetaterm", "ZETA_TERMINAL": "1"}, FramingOSC},
+		{"zeta terminal linux", "linux", map[string]string{"TERM_PROGRAM": "zetaterm", "ZETA_TERMINAL": "1"}, FramingAPC},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := defaultFraming(env(tc.env), tc.goos); got != tc.want {
@@ -96,7 +93,7 @@ func TestSessionHandshakeFraming(t *testing.T) {
 // TestSessionAutoFraming checks the session applies the auto-detected
 // framing, including OSC on a Windows host.
 func TestSessionAutoFraming(t *testing.T) {
-	for _, k := range []string{"TERM_PROGRAM", "ZETA_TERMINAL", "WAVETERM", "WSL_DISTRO_NAME", "WSL_INTEROP"} {
+	for _, k := range []string{"TERM_PROGRAM", "ZETA_TERMINAL", "WSL_DISTRO_NAME", "WSL_INTEROP"} {
 		t.Setenv(k, "")
 	}
 	want, prefix := FramingAPC, apcPrefix

@@ -18,7 +18,7 @@ test('table example renders an entry named head without colliding with its heade
          ],
          {
             cwd: fileURLToPath(new URL('../', import.meta.url)),
-            env: { ...process.env, TERN_TSP: '0' },
+            env: { ...process.env, TSP_ENABLE: '0' },
             stdout: 'pipe',
             stderr: 'pipe',
          }

@@ -18,7 +18,7 @@ import { HELLO, Terminal, transportPaste, transportTsp, tsp, type Script } from 
 
 /** Connects over a scripted terminal. */
 async function open(
-   script: Script = 'tern',
+   script: Script = 'tsp',
    options: ConnectOptions = {},
    hello: object = HELLO
 ): Promise<{ term: Terminal; session: Session | null }> {
@@ -36,7 +36,7 @@ async function open(
 
 /** Connects and expects a session. */
 async function connected(options: ConnectOptions = {}, hello: object = HELLO) {
-   const { term, session } = await open('tern', options, hello);
+   const { term, session } = await open('tsp', options, hello);
    if (!session) throw new Error('no session');
    return { term, session };
 }
@@ -145,18 +145,18 @@ describe('connect', () => {
       expect(term.input.raw).toEqual([true, false]);
    });
 
-   test('TERN_TSP=0, screen and zellij skip the probe', async () => {
+   test('TSP_ENABLE=0, screen and zellij skip the probe', async () => {
       const runTmux = (): Promise<string | null> => {
          throw new Error('tmux ran');
       };
       for (const env of [
-         { TERN_TSP: '0' },
+         { TSP_ENABLE: '0' },
          { STY: 's' },
          { ZELLIJ: '0' },
          { TMUX: '/tmp/tmux' },
-         { TMUX: '/tmp/tmux', TMUX_PANE: '%3', TERN_TSP: '0' },
+         { TMUX: '/tmp/tmux', TMUX_PANE: '%3', TSP_ENABLE: '0' },
       ]) {
-         const { term, session } = await open('tern', { env, runTmux });
+         const { term, session } = await open('tsp', { env, runTmux });
          expect(session).toBeNull();
          expect(term.output.chunks).toHaveLength(0);
          expect(term.input.raw).toEqual([]);
@@ -187,7 +187,7 @@ describe('connect', () => {
             const { log, runTmux } = tmux(term, watched);
             const session = await connect({ env, runTmux, input: term.input, output: term.output });
             expect(session).toBeNull();
-            expect(log).toEqual(['tmux show-options -qv @tern-tsp']);
+            expect(log).toEqual(['tmux show-options -qv @tsp']);
             expect(term.input.raw).toEqual([]);
          }
          const failing = (): Promise<string | null> => Promise.reject(new Error('no tmux'));
@@ -210,7 +210,7 @@ describe('connect', () => {
          expect(session).not.toBeNull();
          await session?.close();
          expect(log.slice(0, 2)).toEqual([
-            'tmux show-options -qv @tern-tsp',
+            'tmux show-options -qv @tsp',
             'tmux set-option -p -t %3 allow-set-title off',
          ]);
          expect(log[2]).toStartWith('out \x1b_tsp;q;');
@@ -232,7 +232,7 @@ describe('connect', () => {
          expect(session).toBeNull();
          expect(term.input.raw).toEqual([true, false]);
          expect(log.filter(line => line.startsWith('tmux'))).toEqual([
-            'tmux show-options -qv @tern-tsp',
+            'tmux show-options -qv @tsp',
             'tmux set-option -p -t %3 allow-set-title off',
             'tmux set-option -pu -t %3 allow-set-title',
          ]);
@@ -244,7 +244,7 @@ describe('connect', () => {
          const session = await connect({ env, runTmux, input: term.input, output: term.output });
          expect(session).toBeNull();
          expect(log).toEqual([
-            'tmux show-options -qv @tern-tsp',
+            'tmux show-options -qv @tsp',
             'tmux set-option -p -t %3 allow-set-title off',
          ]);
          expect(term.input.raw).toEqual([true, false]);
@@ -812,7 +812,7 @@ describe('close', () => {
    test('termination signals use normal close and drain, including during handshake', async () => {
       for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
          for (const handshake of [false, true]) {
-            const term = new Terminal(handshake ? 'silent' : 'tern');
+            const term = new Terminal(handshake ? 'silent' : 'tsp');
             let reraised = false;
             const kill = spyOn(process, 'kill').mockImplementation((_pid, name) => {
                expect(name).toBe(signal);
@@ -968,10 +968,10 @@ describe('helpers', () => {
    test('print outside a TSP host writes the plain text, or the fallback', async () => {
       const term = new Terminal();
       await print([ui.card({ head: 'Deploy' }, ui.md('ok'))], {
-         env: { TERN_TSP: '0' },
+         env: { TSP_ENABLE: '0' },
          output: term.output,
       });
-      await print([ui.md('x')], { env: { TERN_TSP: '0' }, output: term.output, fallback: 'plain' });
+      await print([ui.md('x')], { env: { TSP_ENABLE: '0' }, output: term.output, fallback: 'plain' });
       expect(term.output.text()).toBe('Deploy\n  ok\nplain\n');
    });
 
@@ -1014,6 +1014,6 @@ describe('helpers', () => {
    });
 
    test('ask without TSP is unsupported', async () => {
-      expect(await ask([ui.md('?')], { env: { TERN_TSP: '0' } })).toEqual({ type: 'unsupported' });
+      expect(await ask([ui.md('?')], { env: { TSP_ENABLE: '0' } })).toEqual({ type: 'unsupported' });
    });
 });

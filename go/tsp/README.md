@@ -240,7 +240,7 @@ err = s.Run(ctx, func(in tsp.Input) error {
 })
 ```
 
-- `Connect` returns `ErrUnsupported` when `TERN_TSP=0`, stdin or stdout is
+- `Connect` returns `ErrUnsupported` when `TSP_ENABLE=0`, stdin or stdout is
   not a terminal, inside screen/zellij, inside tmux unless the host draws the
   session, or when DA1 answers before hello or nothing answers within
   `Timeout` (1 s). It switches the tty to raw mode before writing hello and
@@ -293,9 +293,9 @@ parentheses.
 
 | Variable | Effect |
 | --- | --- |
-| `TERN_TSP=0` | Never speak TSP |
-| `TERN_TSP_RECORD=<file>` | Append every TSP message as JSONL (`surface-play` replays it) |
-| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when the host draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
+| `TSP_ENABLE=0` | Never speak TSP |
+| `TSP_RECORD=<file>` | Append every TSP message as JSONL (`surface-play` replays it) |
+| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when the host draws the session (`@tsp`), with the pane's `allow-set-title` off while connected |
 | `STY`, `ZELLIJ` | Inside screen or zellij: no TSP |
 
 ## Testing

@@ -335,7 +335,7 @@ def _win_console_restore(saved: list[tuple[int, int]]) -> None:
 
 
 class _Recorder:
-    """Appends every logical message to a JSONL file (`TERN_TSP_RECORD`)."""
+    """Appends every logical message to a JSONL file (`TSP_RECORD`)."""
 
     def __init__(self, path: str) -> None:
         self.path = path
@@ -404,18 +404,18 @@ class _Probe:
 
 
 def _probe(env: Mapping[str, str], run: _RunTmux) -> _Probe | None:
-    """Whether and how `env` lets a session probe: never with `TERN_TSP=0` or
-    inside screen or zellij; inside tmux only when the session's `@tern-tsp`
+    """Whether and how `env` lets a session probe: never with `TSP_ENABLE=0` or
+    inside screen or zellij; inside tmux only when the session's `@tsp`
     option, read through `run`, has a value (the host sets it while it draws the
     session)."""
-    if env.get("TERN_TSP") == "0" or env.get("STY") or env.get("ZELLIJ"):
+    if env.get("TSP_ENABLE") == "0" or env.get("STY") or env.get("ZELLIJ"):
         return None
     if not env.get("TMUX"):
         return _Probe()
     pane = env.get("TMUX_PANE")
     if not pane:
         return None
-    watched = run(["show-options", "-qv", "@tern-tsp"])
+    watched = run(["show-options", "-qv", "@tsp"])
     return _Probe(_TmuxPane(pane, run)) if watched and watched.strip() else None
 
 
@@ -427,9 +427,9 @@ def _ttys() -> bool:
 
 
 def available() -> bool:
-    """Whether detection allows TSP at all: not `TERN_TSP=0`, stdin and stdout
+    """Whether detection allows TSP at all: not `TSP_ENABLE=0`, stdin and stdout
     ttys, not inside screen or zellij, and inside tmux only while the host draws
-    the session (its `@tern-tsp` option)."""
+    the session (its `@tsp` option)."""
     return _ttys() and _probe(os.environ, _run_tmux) is not None
 
 
@@ -443,7 +443,7 @@ def connect(
     kitty: bool = True,
 ) -> Session | None:
     """Connects to the host on stdin/stdout, or returns `None` when TSP isn't
-    available (`TERN_TSP=0`, not a tty, screen or zellij, tmux whose session
+    available (`TSP_ENABLE=0`, not a tty, screen or zellij, tmux whose session
     The host doesn't draw, DA1 first, or no answer within `timeout` seconds).
     Inside tmux it sends `hello` without DA1 (tmux answers DA1 itself) and
     turns the pane's `allow-set-title` off until the session closes. Use the
@@ -573,7 +573,7 @@ class Session:
         self._closed = False
         self._signals: dict[int, Any] = {}
         self._tmux: _TmuxPane | None = None
-        record = os.environ.get("TERN_TSP_RECORD")
+        record = os.environ.get("TSP_RECORD")
         self._recorder = _Recorder(record) if record else None
 
     # -- lifecycle
@@ -739,7 +739,7 @@ class Session:
         closing the pane loses nothing, so it closes without asking. `chat=True`
         makes it a chat session (`main` a transcript, `dock` its composer).
         `in_place=True` draws a screen surface in place of the live inline one,
-        which Tern keeps unseen until it closes (terminal feature `inline`).
+        which TSP keeps unseen until it closes (terminal feature `inline`).
         `font="sans"` draws the surface in the UI face (use it for apps);
         the default is the terminal's mono."""
         if id is None:

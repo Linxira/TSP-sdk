@@ -32,7 +32,7 @@ type Framing string
 
 const (
 	// FramingAPC is APC framing: ESC _ tsp;… ESC \. It is the protocol's
-	// native framing and the one a Tern pane keeps.
+	// native framing and the one a TSP pane keeps.
 	FramingAPC Framing = "apc"
 	// FramingOSC is OSC 877 framing: ESC ] 877;tsp;… ESC \. ConPTY drops
 	// APC from a child's output, so Windows and WSL local panes need this.

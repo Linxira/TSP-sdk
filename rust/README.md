@@ -261,9 +261,9 @@ across cards, sections, overlays, tools and agents.
 
 | Variable | Effect |
 | --- | --- |
-| `TERN_TSP=0` | Never speak TSP |
-| `TERN_TSP_RECORD=<file>` | Append every message, both ways, as JSONL |
-| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when the host draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
+| `TSP_ENABLE=0` | Never speak TSP |
+| `TSP_RECORD=<file>` | Append every message, both ways, as JSONL |
+| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when the host draws the session (`@tsp`), with the pane's `allow-set-title` off while connected |
 | `STY`, `ZELLIJ` | Inside screen or zellij: no TSP |
 
 ## Examples

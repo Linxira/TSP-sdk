@@ -66,7 +66,7 @@ export interface ConnectOptions {
    readonly bracketedPaste?: boolean;
    /** Push kitty keyboard flag 1 while connected. Default `true`. */
    readonly kittyKeyboard?: boolean;
-   /** Record every message as JSONL here; `TERN_TSP_RECORD` by default. */
+   /** Record every message as JSONL here; `TSP_RECORD` by default. */
    readonly record?: string;
    /**
     * A per-session secret shared with the host for TSP messages tunnelled
@@ -176,7 +176,7 @@ export class Session implements AsyncIterable<SessionInput>, AsyncDisposable {
             ? new InputParser()
             : new InputParser({ transportNonce: options.transportNonce });
       this.#tmuxPane = tmuxPane;
-      const record = options.record ?? (options.env ?? process.env)['TERN_TSP_RECORD'];
+      const record = options.record ?? (options.env ?? process.env)['TSP_RECORD'];
       this.#record = record === '' ? undefined : record;
       this.#caps = {
          term: '',
@@ -661,23 +661,23 @@ function runTmux(args: readonly string[]): Promise<string | null> {
 
 /**
  * Connects to the host: the session, or `null` when TSP isn't available
- * (`TERN_TSP=0`, not a tty, inside screen/zellij, inside tmux whose session
+ * (`TSP_ENABLE=0`, not a tty, inside screen/zellij, inside tmux whose session
  * The host doesn't draw, or no reply before DA1 or the timeout). Inside tmux it
  * sends `hello` without DA1 (tmux answers DA1 itself) and turns the pane's
  * `allow-set-title` off until the session closes.
  */
 export async function connect(options: ConnectOptions = {}): Promise<Session | null> {
    const env = options.env ?? process.env;
-   if (env['TERN_TSP'] === '0' || env['STY'] || env['ZELLIJ']) return null;
+   if (env['TSP_ENABLE'] === '0' || env['STY'] || env['ZELLIJ']) return null;
    const input = options.input ?? process.stdin;
    const output = options.output ?? process.stdout;
    if (!input.isTTY || !output.isTTY) return null;
-   // Inside tmux, probe only while the host draws the session: it sets `@tern-tsp` then.
+   // Inside tmux, probe only while the host draws the session: it sets `@tsp` then.
    const tmuxPane = env['TMUX'] ? env['TMUX_PANE'] : undefined;
    if (env['TMUX']) {
       if (!tmuxPane) return null;
       const run = options.runTmux ?? runTmux;
-      const watched = await run(['show-options', '-qv', '@tern-tsp']).catch(() => null);
+      const watched = await run(['show-options', '-qv', '@tsp']).catch(() => null);
       if (!watched?.trim()) return null;
    }
    const session = new Session(input, output, options, tmuxPane);

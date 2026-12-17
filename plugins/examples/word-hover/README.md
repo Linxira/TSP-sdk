@@ -1,12 +1,12 @@
 # Word Hover
 
-A window-only plugin that fills Tern's hover card in native file editors.
+A window-only plugin that fills TSP's hover card in native file editors.
 Rest the pointer on a word (or press ⌥K at the caret) in a file no language
 server covers, and the card shows how often the unsaved text uses the word
 and on which lines.
 
 ```sh
-tern plugin install github.com/stencil-hq/tern-sdk/plugins/examples/word-hover
+tsp plugin install plugins/examples/word-hover
 ```
 
 The plugin subscribes to `editor_hover`. Each event carries the pane, the
@@ -18,4 +18,4 @@ callback, as long as the pointer is still on the word and the text has not
 changed; `ev:reply` returns false otherwise.
 
 Files with a language id (`ev.language`) are left to the language server's
-own card. Full API: <https://docs.stencil.so/tern/reference/events.html#editor_hover>.
+own card. Full API: `plugins/tsp.d.luau`.

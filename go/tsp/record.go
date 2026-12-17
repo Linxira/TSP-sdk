@@ -8,7 +8,7 @@ import (
 )
 
 // recorder appends every logical TSP message to a JSONL file
-// (TERN_TSP_RECORD), the format the host's surface-play replays.
+// (TSP_RECORD), the format the host's surface-play replays.
 type recorder struct {
 	mu sync.Mutex
 	f  *os.File

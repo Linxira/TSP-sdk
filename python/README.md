@@ -236,7 +236,7 @@ arrives as `item="3"`.
   `chat=True` makes it a chat session (`main` the transcript, `dock` its
   composer), drawn in the user's chat style, its pane an agent.
   `in_place=True` on a `mode="screen"` surface shows another chat over your
-  inline session's (`inline:true`, terminal feature `inline`): Tern draws it
+  inline session's (`inline:true`, terminal feature `inline`): TSP draws it
   where the inline surface draws and keeps that surface unseen until it
   closes; without the feature, show the other chat in your inline surface.
   `font="sans"` draws the surface in the UI face (default: the terminal's mono).
@@ -296,9 +296,9 @@ arrives as `item="3"`.
 
 | Variable | Effect |
 | --- | --- |
-| `TERN_TSP=0` | Never speak TSP |
-| `TERN_TSP_RECORD=<file>` | Append every TSP message as JSONL (`surface-play` replays it) |
-| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when the host draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
+| `TSP_ENABLE=0` | Never speak TSP |
+| `TSP_RECORD=<file>` | Append every TSP message as JSONL (`surface-play` replays it) |
+| `TMUX`, `TMUX_PANE` | Inside tmux: TSP only when the host draws the session (`@tsp`), with the pane's `allow-set-title` off while connected |
 | `STY`, `ZELLIJ` | Inside screen or zellij: no TSP |
 
 ## Examples

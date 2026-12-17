@@ -102,7 +102,7 @@ export type Spans = string | readonly (string | SpanData)[];
     follow the host's catalog of programs, so they aren't listed: any string passes. */
 export type IconName =
    | 'logo'
-   | 'tern'
+   | 'tsp'
    | 'pi-mark'
    | 'arrow-up'
    | 'arrow-down'

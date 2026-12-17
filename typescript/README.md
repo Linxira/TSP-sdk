@@ -194,7 +194,7 @@ surface is open, the pane closes without the "a program is running" prompt.
 composer; the host draws it in the user's chat style and treats the pane as an agent.
 
 `open({mode: 'screen', inPlace: true})` shows another chat over your inline
-session's (`inline:true`, terminal feature `inline`): Tern draws it where the
+session's (`inline:true`, terminal feature `inline`): TSP draws it where the
 inline surface draws and keeps that surface unseen until it closes. Without the
 feature, show the other chat in your inline surface instead.
 
@@ -301,9 +301,9 @@ With Ctrl, Alt or Meta held a key has no `text` (`Ctrl+C` is
 
 | Variable | Effect |
 | --- | --- |
-| `TERN_TSP=0` | Never speak TSP |
-| `TERN_TSP_RECORD=<file>` | Append every message, both ways, as JSONL (`surface-play` replays it) |
-| `TMUX`, `TMUX_PANE` | Inside tmux: probe only when the host draws the session (`@tern-tsp`), with the pane's `allow-set-title` off while connected |
+| `TSP_ENABLE=0` | Never speak TSP |
+| `TSP_RECORD=<file>` | Append every message, both ways, as JSONL (`surface-play` replays it) |
+| `TMUX`, `TMUX_PANE` | Inside tmux: probe only when the host draws the session (`@tsp`), with the pane's `allow-set-title` off while connected |
 | `STY`, `ZELLIJ` | Inside screen or zellij, don't probe |
 
 ## Examples

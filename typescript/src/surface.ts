@@ -33,7 +33,7 @@ export interface OpenOptions {
    /** `true`: a chat session (`main` a transcript, `dock` its composer), its pane an agent. */
    readonly chat?: boolean;
    /**
-    * `true` on a `screen` surface: Tern draws it in place of the live inline
+    * `true` on a `screen` surface: TSP draws it in place of the live inline
     * surface and keeps that one unseen until it closes (`inline:true`,
     * terminal feature `inline`).
     */

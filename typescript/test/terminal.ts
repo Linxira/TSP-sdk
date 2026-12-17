@@ -14,7 +14,7 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
 /** How the scripted terminal answers `hello`. */
-export type Script = 'tern' | 'da1' | 'silent';
+export type Script = 'tsp' | 'da1' | 'silent';
 
 /** One program → terminal message, chunks joined. */
 export interface Sent {
@@ -120,7 +120,7 @@ function sent(verb: string, params: readonly Param[], body: Uint8Array): Sent {
 export const HELLO = {
    r: 'hello',
    v: 1,
-   term: 'tern',
+   term: 'tsp',
    ver: '0.4.3',
    kinds: ['col', 'text', 'el'],
    features: ['flow', 'styles'],
@@ -152,11 +152,11 @@ export class Terminal {
    readonly input = new FakeInput();
    readonly output = new FakeOutput();
 
-   constructor(script: Script = 'tern', hello: object = HELLO) {
+   constructor(script: Script = 'tsp', hello: object = HELLO) {
       this.output.onWrite = text => {
          if (!text.includes('\x1b[c')) return;
          setTimeout(() => {
-            if (script === 'tern') this.input.type(tsp('r', hello) + '\x1b[?62;52;c');
+            if (script === 'tsp') this.input.type(tsp('r', hello) + '\x1b[?62;52;c');
             if (script === 'da1') this.input.type('\x1b[?62;c');
          }, 1);
       };

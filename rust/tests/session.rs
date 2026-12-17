@@ -94,7 +94,7 @@ impl Terminal for Script {
 
 /// A `hello` reply granting `credits`.
 fn hello(credits: u32) -> Vec<u8> {
-	let body = json!({"r": "hello", "v": 1, "term": "tern", "ver": "0.4.3",
+	let body = json!({"r": "hello", "v": 1, "term": "tsp", "ver": "0.4.3",
 		"kinds": ["col", "text", "el"], "features": ["flow", "styles"],
 		"apc": 65536, "credits": credits, "cols": 100, "dark": false, "reduceMotion": false});
 	format!("\x1b_tsp;r;{body}\x1b\\").into_bytes()
@@ -205,7 +205,7 @@ fn handshake_reads_the_reply_and_enables_modes() {
 fn hour12_follows_the_hello_and_defaults_to_24_hour() {
 	let older: Session<()> = connected::<()>(1).0;
 	assert!(!older.caps().hour12);
-	let body = json!({"r": "hello", "v": 1, "term": "tern", "kinds": ["col"], "hour12": true});
+	let body = json!({"r": "hello", "v": 1, "term": "tsp", "kinds": ["col"], "hour12": true});
 	let reply = format!("\x1b_tsp;r;{body}\x1b\\").into_bytes();
 	let (term, _pipes) = terminal(vec![reply, DA1.to_vec()]);
 	let session: Session = Session::with_terminal(term, Options::new().record(None))

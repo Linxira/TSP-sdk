@@ -64,9 +64,9 @@ def test_input_before_the_reply_is_kept(term: Term) -> None:
 
 
 def test_connect_reports_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("TERN_TSP", "0")
+    monkeypatch.setenv("TSP_ENABLE", "0")
     assert session_mod.connect(app="demo") is None
-    monkeypatch.delenv("TERN_TSP")
+    monkeypatch.delenv("TSP_ENABLE")
     monkeypatch.setenv("TMUX", "/tmp/tmux-1/default,1,0")
     assert session_mod.connect(app="demo") is None
     monkeypatch.delenv("TMUX")
@@ -83,7 +83,7 @@ def test_probe_follows_the_environment_and_the_tmux_option() -> None:
 
     assert session_mod._probe({}, never) == session_mod._Probe()
     assert session_mod._probe({"TMUX": ""}, never) == session_mod._Probe()
-    for env in ({"TERN_TSP": "0"}, {"STY": "1.pts"}, {"ZELLIJ": "0"}, {**TMUX, "TERN_TSP": "0"}):
+    for env in ({"TSP_ENABLE": "0"}, {"STY": "1.pts"}, {"ZELLIJ": "0"}, {**TMUX, "TSP_ENABLE": "0"}):
         assert session_mod._probe(env, never) is None, env
     assert session_mod._probe({"TMUX": TMUX["TMUX"]}, never) is None
     asked: list[list[str]] = []
@@ -94,7 +94,7 @@ def test_probe_follows_the_environment_and_the_tmux_option() -> None:
 
     probe = session_mod._probe(TMUX, watched)
     assert probe is not None and probe.tmux is not None and probe.tmux.pane == "%3"
-    assert asked == [["show-options", "-qv", "@tern-tsp"]]
+    assert asked == [["show-options", "-qv", "@tsp"]]
     assert session_mod._probe(TMUX, lambda _: "\n") is None
     assert session_mod._probe(TMUX, lambda _: None) is None
 
@@ -364,7 +364,7 @@ def test_large_frames_are_chunked_at_the_negotiated_limit(term: Term) -> None:
 
 def test_recording(term: Term, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     path = tmp_path / "rec.jsonl"
-    monkeypatch.setenv("TERN_TSP_RECORD", str(path))
+    monkeypatch.setenv("TSP_RECORD", str(path))
     term.reply()
     s = session_mod.start(term.in_r, term.out_w, app="demo")
     assert s is not None
