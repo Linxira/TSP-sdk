@@ -31,6 +31,9 @@ concurrency:
 
 env:
   TAG: ${{ inputs.tag || github.ref_name }}
+  # Shared by every step: the archive step needs it, and a step-scoped env is
+  # not inherited by later steps (v0.1.0 failed on `TAG_NAME: unbound variable`).
+  TAG_NAME: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   typescript:
@@ -106,8 +109,6 @@ jobs:
           fetch-depth: 0
 
       - name: Check the tag is annotated and one version everywhere
-        env:
-          TAG_NAME: ${{ env.TAG }}
         run: |
           set -euo pipefail
           case "$TAG_NAME" in
