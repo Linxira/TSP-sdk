@@ -466,6 +466,10 @@ func TestDataAndLayoutKinds(t *testing.T) {
 			Total: ui.T("3"), Caption: ui.T("runs")},
 			`{"caption":"runs","kind":"donut","series":[{"label":"ok","token":"success","value":3}],"total":"3"}`},
 		{ui.Chart{Kind: ui.ChartArea, Last: ui.LastSays(ui.T("now"))}, `{"kind":"area","last":"now"}`},
+		{ui.Chart{Kind: ui.ChartBars, Stacked: true, YLog: true,
+			Lines: []ui.ChartSeries{{Label: "api", Values: []ui.Point{{Value: 1}, {Value: 0}, {Value: 10}}}}},
+			`{"kind":"bars","series":[{"label":"api","values":[{"value":1},{"value":0},{"value":10}]}],` +
+				`"stacked":true,"yLog":true}`},
 	}
 	for _, c := range cases {
 		if got := props(t, c.e); got != c.want {
