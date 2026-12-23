@@ -87,3 +87,7 @@ live in `stencil-hq/tern/sdk/plugins` anyway.
 
 - `1744b93` (2026-12-15) — merged into `main` on 2026-12-17.
 - `a8267a4` (2026-12-20) — this delta, on `sync/upstream-a8267a4`.
+
+The first formal release cut from this delta is `0.1.0` (see
+[`RELEASING.md`](../RELEASING.md)). The `0.2.0` in the manifests before it was
+inherited from upstream and was never published from this repository.
