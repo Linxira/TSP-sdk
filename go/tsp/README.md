@@ -171,6 +171,24 @@ is wrapped in a `col`. A single node given as `Main`, `Dock` or `Layer` is
 the region root itself and should be a container. `tsp.Main(a, b)` is the
 shorthand for a view whose `main` holds `a` and `b`.
 
+For a long transcript that stays put while the composer changes, build
+the transcript once and keep the result of `tsp.Memo` across renders:
+
+```go
+history := tsp.Memo(tsp.Nodes(messages))
+render := func(draft string) error {
+    editor := ui.Editor{Field: ui.Field{Text: draft}}
+    return surface.Render(tsp.View{Main: history, Dock: tsp.Nodes{editor}})
+}
+```
+
+Treat the whole memoized subtree as immutable, including its handlers.
+When a message changes, build a new `Memo` for the updated history. Leave
+editable rows outside it. A memo keeps only its last placement, so moving
+it to another parent or region rebuilds it with the right IDs. `Memo` is a
+Go renderer optimization only: it changes nothing on the wire and has no
+counterpart in the other SDKs.
+
 ### Flow control
 
 At most `credits` frames (from the hello reply) are unacknowledged. A

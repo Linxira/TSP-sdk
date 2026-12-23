@@ -612,6 +612,44 @@ func text(key, s string) Node {
 	return Node{Kind: KindText, Props: map[string]any{"key": key, "text": s}}
 }
 
+func TestMemoLeavesEditableSiblingsLive(t *testing.T) {
+	a, b := text("a", "before"), text("b", "before")
+	v := Main(a, Memo(text("fixed", "fixed")), b)
+	r := NewReconciler("s")
+	if _, err := r.Diff(v); err != nil {
+		t.Fatal(err)
+	}
+	a.Props["text"], b.Props["text"] = "first", "last"
+	ops, err := r.Diff(v)
+	want := []Op{OpText("main.b", "replace", "last"), OpText("main.a", "replace", "first")}
+	if err != nil || !jsonEqual(ops, want) {
+		t.Fatalf("edits: %v (%v), want %v", ops, err, want)
+	}
+}
+
+func TestMemoRebindsIDsAndSlotKeys(t *testing.T) {
+	row := Node{Kind: KindRow, Children: Nodes{text("a", "one")}}
+	saved := Memo(row)
+	views := func(el Element) []View {
+		return []View{
+			Main(el),
+			{Main: Node{Kind: KindCol, Slots: map[string]Element{"0": el}}},
+			Main(el),
+			{Dock: el},
+			Main(Node{Kind: KindCol, Children: Nodes{el}}),
+		}
+	}
+	got, want := NewReconciler("s"), NewReconciler("s")
+	plain := views(row)
+	for i, v := range views(saved) {
+		a, err := got.Diff(v)
+		b, errPlain := want.Diff(plain[i])
+		if err != nil || errPlain != nil || !jsonEqual(a, b) {
+			t.Fatalf("placement %d: %v (%v), want %v (%v)", i, a, err, b, errPlain)
+		}
+	}
+}
+
 func TestCreditsCoalesceOnAck(t *testing.T) {
 	ft, opts := newTerm(t)
 	s := connect(t, ft, opts)
