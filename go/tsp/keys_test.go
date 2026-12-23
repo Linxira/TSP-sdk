@@ -62,6 +62,37 @@ func TestKeyDecoderFlushBoundaries(t *testing.T) {
 	}
 }
 
+func TestKeyDecoderChunkedPastes(t *testing.T) {
+	var d KeyDecoder
+	var got []Key
+	for _, chunk := range []string{"\x1b[200~first\x1b[20", "x界\x1b", "[201", "~\x1b[200~", "b\x1b[201~q"} {
+		got = append(got, d.Feed([]byte(chunk))...)
+		got = append(got, d.Flush()...)
+	}
+	want := []Key{{Name: "paste", Text: "first\x1b[20x界"}, {Name: "paste", Text: "b"}, {Name: "q", Text: "q"}}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestKeyDecoderKittyReleasesForEveryFinal(t *testing.T) {
+	// One shared vector across Python, Rust and TypeScript: presses and
+	// repeats arrive, releases (event type 3) never do, whatever the CSI final.
+	input := "\x1b[1;5A\x1b[1;5:2A\x1b[1;5:3A\x1b[3~\x1b[3;1:3~a\x1b[97;1:3uq"
+	var d KeyDecoder
+	got := append(d.Feed([]byte(input)), d.Flush()...)
+	want := []Key{
+		{Name: "up", Ctrl: true},
+		{Name: "up", Ctrl: true},
+		{Name: "delete"},
+		{Name: "a", Text: "a"},
+		{Name: "q", Text: "q"},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v, want %+v", got, want)
+	}
+}
+
 func TestParserPasteFlushBoundaries(t *testing.T) {
 	for split := range len(pasteOff) {
 		var p Parser
