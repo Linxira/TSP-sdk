@@ -1,0 +1,172 @@
+name: TSP SDK release
+
+# Releases this SDK from an annotated tag. Nothing is published to a registry:
+# the artifacts are source archives plus checksums, attached to the GitHub
+# Release, and the workflows hold no npm/PyPI/crates.io/Go-proxy tokens.
+#
+# The release job needs all four language suites, so a failing suite stops the
+# release before any asset is built.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Annotated tag to release (vX.Y.Z)"
+        required: true
+        type: string
+      dry_run:
+        description: "Build and verify the assets without creating a release"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sdk-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  typescript:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun test
+
+  go:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go/tsp
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go/tsp/go.mod
+          cache: true
+          cache-dependency-path: go/tsp/go.sum
+      - run: go test ./...
+      - run: go vet ./...
+
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --all-targets
+
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest
+      - run: PYTHONPATH=src python -m pytest -q
+
+  release:
+    # Four-language parity gate: every suite must pass before anything is built.
+    needs: [typescript, go, rust, python]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Check the tag is annotated and one version everywhere
+        env:
+          TAG_NAME: ${{ env.TAG }}
+        run: |
+          set -euo pipefail
+          case "$TAG_NAME" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "::error::tag '$TAG_NAME' is not vX.Y.Z"; exit 1 ;;
+          esac
+          if [ "$(git cat-file -t "$TAG_NAME")" != tag ]; then
+            echo "::error::$TAG_NAME is not an annotated tag (git tag -a)"
+            exit 1
+          fi
+          version="${TAG_NAME#v}"
+          printf 'VERSION=%s\n' "$version" >> "$GITHUB_ENV"
+
+          ts=$(grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' typescript/package.json | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
+          python=$(grep -m1 '^version[[:space:]]*=[[:space:]]*"' python/pyproject.toml | sed 's/.*"\(.*\)".*/\1/')
+          rust=$(awk '/^\[package\]/{p=1;next} /^\[/{p=0} p && /^version[[:space:]]*=/{print;exit}' rust/Cargo.toml | sed 's/^version[[:space:]]*=[[:space:]]*"\(.*\)"/\1/')
+          for pair in "typescript:$ts" "python:$python" "rust:$rust"; do
+            name="${pair%%:*}"
+            got="${pair#*:}"
+            if [ "$got" != "$version" ]; then
+              echo "::error::$name manifest says '$got', tag says '$version'"
+              exit 1
+            fi
+          done
+          echo "all manifests and the tag agree on $version"
+
+      - name: Build source archives and checksums
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          prefix="tsp-sdk-${VERSION}"
+          git archive --format=tar.gz --prefix="${prefix}/" -o "dist/${prefix}-source.tar.gz" "$TAG_NAME"
+          for lang in typescript python rust; do
+            git archive --format=tar.gz --prefix="${prefix}-${lang}/" \
+              -o "dist/${prefix}-${lang}.tar.gz" "$TAG_NAME" "$lang"
+          done
+          # The Go module ships at its own module path, so its archive is rooted there.
+          git archive --format=tar.gz --prefix="${prefix}-go/" -o "dist/${prefix}-go.tar.gz" "$TAG_NAME" go/tsp
+          (cd dist && sha256sum ./*.tar.gz > SHA256SUMS)
+          cat dist/SHA256SUMS
+
+      - name: Attach the release
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          notes="docs/release-notes/${VERSION}.md"
+          if [ -f "$notes" ]; then
+            gh release create "$TAG_NAME" dist/*.tar.gz dist/SHA256SUMS \
+              --verify-tag --title "TSP SDK ${VERSION}" --notes-file "$notes"
+          else
+            gh release create "$TAG_NAME" dist/*.tar.gz dist/SHA256SUMS \
+              --verify-tag --title "TSP SDK ${VERSION}" --generate-notes
+          fi
+
+      - name: Keep the assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: tsp-sdk-${{ env.VERSION }}
+          path: dist/
+          retention-days: 30

@@ -23,21 +23,24 @@ Every SDK `dashboard` example lays an app out as a page: a head row, a `stats` s
 
 This SDK is not published to npm, crates.io, PyPI or the Go module proxy. Consume
 the Linxira-OS repository directly; `@linxiraos/tsp`, `tsp-sdk` and the Go module
-path are local identifiers, not registry promises.
+path are local identifiers, not registry promises. Releases are annotated tags
+(`vX.Y.Z`, and `go/tsp/vX.Y.Z` for the Go module) with source archives and
+checksums on the GitHub Release; pin one instead of `main`. See
+[`RELEASING.md`](RELEASING.md).
 
 ```sh
 # TypeScript (Bun; `prepare` builds dist from a Git checkout)
-bun add git+https://github.com/Linxira-OS/TSP-sdk.git#main
+bun add git+https://github.com/Linxira-OS/TSP-sdk.git#v0.1.0
 
 # Rust (root Cargo workspace selects rust/Cargo.toml)
 # Cargo.toml:
-# tsp-sdk = { git = "https://github.com/Linxira-OS/TSP-sdk", package = "tsp-sdk" }
+# tsp-sdk = { git = "https://github.com/Linxira-OS/TSP-sdk", package = "tsp-sdk", tag = "v0.1.0" }
 
 # Go (GOPROXY=direct if the proxy would otherwise intercept the Git path)
-# go get github.com/Linxira-OS/TSP-sdk/go/tsp
+# go get github.com/Linxira-OS/TSP-sdk/go/tsp@v0.1.0   # tag go/tsp/v0.1.0
 
 # Python (Git URL; no PyPI release)
-# pip install "tsp-sdk @ git+https://github.com/Linxira-OS/TSP-sdk.git#subdirectory=python"
+# pip install "tsp-sdk @ git+https://github.com/Linxira-OS/TSP-sdk.git@v0.1.0#subdirectory=python"
 ```
 
 For an offline checkout use a local path/submodule instead of a registry. The
