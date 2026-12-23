@@ -46,32 +46,41 @@ these are intentional.
 
 ## Fork scope
 
-This fork is the Zeta fork of the Terminal Surface Protocol SDK. Upstream trees,
-including `plugins/`, are synchronized in full; registry packaging remains
-disabled because this repository is consumed directly from Git. The fork keeps
-its TSP names (`@linxiraos/tsp`, `tsp_sdk`, `tsp-sdk`, `go/tsp`) and its Zeta
-changes: the `zeta-input` transport with key and paste events, ConPTY OSC 877
-framing, input chunk reassembly, and the local window/range semantics. The
-protocol itself remains wire-compatible with TSP hosts.
+This fork is the Zeta fork of the Terminal Surface Protocol SDK. The four SDKs
+under `rust/`, `python/`, `go/tsp/` and `typescript/` are synchronized with
+upstream. Upstream's `plugins/` tree is **not** synchronized: this fork keeps
+only the de-branded type file `plugins/tsp.d.luau` and the few example
+fragments it needed, so `plugins/` here is reference material and is not
+installable. Registry packaging remains disabled because this repository is
+consumed directly from Git. The fork keeps its TSP names (`@linxiraos/tsp`,
+`tsp_sdk`, `tsp-sdk`, `go/tsp`) and its Zeta changes: the `zeta-input`
+transport with key and paste events, ConPTY OSC 877 framing, input chunk
+reassembly, and the local window/range semantics. The protocol itself remains
+wire-compatible with TSP hosts.
 
 ## Upstream tracking
 
-Synced 2026-12-17 against upstream commit `1744b93` (2026-12-15):
+Upstream is archived. Its SDK now lives in
+[`sdk/`](https://github.com/stencil-hq/tern/tree/main/sdk) of
+[stencil-hq/tern](https://github.com/stencil-hq/tern) and is read for
+reference only. See [`docs/sync.md`](docs/sync.md) for the per-commit record.
 
 - Local fork point: `9a8766b` (2026-11-30).
-- Upstream latest synced: `1744b93` (2026-12-15).
+- Last upstream merge into `main`: `1744b93` (2026-12-15).
+- Last upstream delta in this fork: `a8267a4` (2026-12-20).
 - No upstream tags or releases after `v0.2.0` (`7c99780`, 2026-10-31).
 
-The 2026-12-17 sync merged `1744b93` into `main` in full (including upstream
-`plugins/`), keeping fork names and Zeta transport changes. It took upstream's
-picker anchor/search/modal and `AtCaretQuery`/`AnchorComposer` (Go), image
-children (Go), `diff.stream`, `tool.expired` (TypeScript), and the
-`actions.outside` documentation updates. Upstream changed some of these
-semantics in a subset of the four SDKs; completing four-language parity is
-tracked separately in Zeta.
+The `1744b93` merge took upstream's picker anchor/search/modal and
+`AtCaretQuery`/`AnchorComposer` (Go), image children (Go), `diff.stream`,
+`tool.expired` (TypeScript), and the `actions.outside` documentation updates.
+The `c597706..a8267a4` delta added `bars` multi-series/`stacked`/`yLog` charts
+and kitty/paste key fixes in all four SDKs, and left the TypeScript-only slider
+`input` event deferred. `docs/sync.md` lists what was ported, what was
+deferred and why.
 
-Upstream feature sync is **active** again: port features on the usual branch
-and review path. Security, data-loss and protocol correctness fixes take
-priority over feature work.
+Upstream feature sync is **active**: port features on the usual branch and
+review path. Security, data-loss and protocol correctness fixes take priority
+over feature work.
 
-The fork remains at 0.2.0 with repository-only consumption unchanged.
+The fork's first formal release is `0.1.0`; see [`RELEASING.md`](RELEASING.md).
+
