@@ -314,6 +314,8 @@ pub mod feature {
 	pub const ANNOTATE: &str = "annotate";
 	/// Terminal: a `picker` honors `window` and sends `range` events.
 	pub const WINDOW: &str = "window";
+	/// Terminal: phone pickers honor `tap: "select"`.
+	pub const PICKER_TAP: &str = "picker-tap";
 	/// Terminal: `o` takes `inline:true` on a `screen` surface to draw it in
 	/// place of the live inline surface, kept unseen until it closes.
 	pub const INLINE: &str = "inline";
@@ -683,10 +685,14 @@ impl Blob {
 	/// A blob of `data`, its id computed.
 	///
 	/// # Errors
-	/// [`Error::BlobTooLarge`] over [`MAX_BLOB`] bytes.
+	/// [`Error::BlobTooLarge`] over [`MAX_BLOB`] bytes, or [`Error::InvalidMessage`]
+	/// for a `mime` that is not printable ASCII without spaces or `;`.
 	pub fn new(data: Vec<u8>, mime: Option<String>) -> Result<Self, Error> {
 		if data.len() > MAX_BLOB {
 			return Err(Error::BlobTooLarge(data.len()));
+		}
+		if let Some(mime) = &mime {
+			check_head("b", &[("mime", mime)])?;
 		}
 		Ok(Self { id: blob_id(&data), mime, data })
 	}
@@ -783,12 +789,30 @@ fn chunk_end(body: &[u8], start: usize, limit: usize) -> usize {
 	if target >= body.len() {
 		return body.len();
 	}
-	let safe = |at: usize| body[at] & 0xc0 != 0x80 && !leads_with_parameter(&body[at..]);
-	(start + 1..=target)
-		.rev()
-		.find(|&at| safe(at))
-		.or_else(|| (target + 1..body.len()).find(|&at| safe(at)))
-		.unwrap_or(body.len())
+	// Every byte of a parameter's key leads with that parameter, and the byte
+	// on either side of the key does not, so one look decides a whole key.
+	let mut at = target;
+	if leads_with_parameter(&body[at..]) {
+		while at > start && body.get(at).is_some_and(|&b| key_byte(b)) {
+			at -= 1;
+		}
+	}
+	while at > start && body.get(at).is_some_and(|&b| b & 0xc0 == 0x80) {
+		at -= 1;
+	}
+	if at > start {
+		return at;
+	}
+	at = target + 1;
+	while at < body.len() && body[at] & 0xc0 == 0x80 {
+		at += 1;
+	}
+	if at < body.len() && leads_with_parameter(&body[at..]) {
+		while at < body.len() && key_byte(body[at]) {
+			at += 1;
+		}
+	}
+	at
 }
 
 /// Splits a body into chunk bodies exactly as the host's `tsp_chunks` does.
@@ -824,8 +848,56 @@ fn push_apc(out: &mut Vec<u8>, verb: &str, params: &[(&str, &str)], body: &[u8])
 	out.extend_from_slice(b"\x1b\\");
 }
 
+/// Checks that `verb` and `params` hold bytes a parser reads back as part of
+/// them. An ESC there would end the message early and leave the rest to the
+/// terminal as escape sequences.
+fn check_head(verb: &str, params: &[(&str, &str)]) -> Result<(), Error> {
+	if verb.is_empty() || !verb.bytes().all(value_byte) {
+		return Err(Error::InvalidMessage(format!("invalid verb {verb:?}")));
+	}
+	for (key, value) in params {
+		if key.is_empty() || !key.bytes().all(key_byte) || !value.bytes().all(value_byte) {
+			return Err(Error::InvalidMessage(format!(
+				"invalid parameter {key:?}={value:?}: a value is printable ASCII without spaces or ';'"
+			)));
+		}
+	}
+	Ok(())
+}
+
+/// Encodes one message of `verb` with `params` and an already serialized
+/// `body`, refusing bytes the framing does not allow.
+fn encode_checked(
+	verb: &str,
+	params: &[(&str, &str)],
+	body: &[u8],
+	limit: usize,
+	chunk: &str,
+) -> Result<Vec<u8>, Error> {
+	check_head(verb, params)?;
+	let mut out = Vec::with_capacity(body.len() + 16);
+	if body.len() <= limit {
+		push_apc(&mut out, verb, params, body);
+		return Ok(out);
+	}
+	check_head(verb, &[("c", chunk)])?;
+	let pieces: Vec<&[u8]> = chunks(body, limit).collect();
+	let last = pieces.len() - 1;
+	for (i, piece) in pieces.into_iter().enumerate() {
+		let mut ps: Vec<(&str, &str)> = if i == 0 { params.to_vec() } else { Vec::new() };
+		ps.push(("c", chunk));
+		if i < last {
+			ps.push(("m", "1"));
+		}
+		push_apc(&mut out, verb, &ps, piece);
+	}
+	Ok(out)
+}
+
 /// Encodes one message of `verb` with `params` and an already serialized
 /// `body`, chunked under `limit` with chunk id `chunk` when it is longer.
+/// Returns an empty vector when verb, a parameter or chunk holds a byte that
+/// the framing does not allow.
 ///
 /// # Example
 /// ```
@@ -839,22 +911,7 @@ pub fn encode(
 	limit: usize,
 	chunk: &str,
 ) -> Vec<u8> {
-	let mut out = Vec::with_capacity(body.len() + 16);
-	if body.len() <= limit {
-		push_apc(&mut out, verb, params, body);
-		return out;
-	}
-	let pieces: Vec<&[u8]> = chunks(body, limit).collect();
-	let last = pieces.len() - 1;
-	for (i, piece) in pieces.into_iter().enumerate() {
-		let mut ps: Vec<(&str, &str)> = if i == 0 { params.to_vec() } else { Vec::new() };
-		ps.push(("c", chunk));
-		if i < last {
-			ps.push(("m", "1"));
-		}
-		push_apc(&mut out, verb, &ps, piece);
-	}
-	out
+	encode_checked(verb, params, body, limit, chunk).unwrap_or_default()
 }
 
 /// Encodes messages under the session's `apc` limit, numbering chunk
@@ -892,9 +949,12 @@ impl Encoder {
 	/// The bytes of `message`, chunked when its body is over the limit.
 	///
 	/// # Errors
-	/// When the body can't be serialized.
+	/// When the body can't be serialized, or the verb, a parameter or a chunk
+	/// id holds a byte the framing does not allow.
 	pub fn encode(&mut self, message: &Message) -> Result<Vec<u8>, Error> {
 		let body = message.body()?;
+		let params = message.params();
+		check_head(message.verb(), &params)?;
 		let chunk = if body.len() > self.limit {
 			let id = base36(self.next_chunk);
 			self.next_chunk += 1;
@@ -902,7 +962,7 @@ impl Encoder {
 		} else {
 			String::new()
 		};
-		Ok(encode(message.verb(), &message.params(), body.as_bytes(), self.limit, &chunk))
+		encode_checked(message.verb(), &params, body.as_bytes(), self.limit, &chunk)
 	}
 }
 

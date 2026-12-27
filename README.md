@@ -63,23 +63,28 @@ wire-compatible with TSP hosts.
 
 ## Upstream tracking
 
-Upstream is archived. Its SDK now lives in
+Upstream moved from the archived `stencil-hq/tern-sdk` to
 [`sdk/`](https://github.com/stencil-hq/tern/tree/main/sdk) of
-[stencil-hq/tern](https://github.com/stencil-hq/tern) and is read for
-reference only. See [`docs/sync.md`](docs/sync.md) for the per-commit record.
+[stencil-hq/tern](https://github.com/stencil-hq/tern); this fork syncs from
+there. See [`docs/sync.md`](docs/sync.md) for the per-commit record.
 
 - Local fork point: `9a8766b` (2026-11-30).
 - Last upstream merge into `main`: `1744b93` (2026-12-15).
-- Last upstream delta in this fork: `a8267a4` (2026-12-20).
-- No upstream tags or releases after `v0.2.0` (`7c99780`, 2026-10-31).
+- Last upstream delta in this fork: `v1.0.5` (`84aa0507`, 2026-12-27),
+  on `sync/upstream-v1.0.5`.
+- Upstream's current tag is `v1.0.5` (2026-12-27); the fork's manifests stay
+  at `0.1.0` until a fork release is cut.
 
 The `1744b93` merge took upstream's picker anchor/search/modal and
 `AtCaretQuery`/`AnchorComposer` (Go), image children (Go), `diff.stream`,
 `tool.expired` (TypeScript), and the `actions.outside` documentation updates.
 The `c597706..a8267a4` delta added `bars` multi-series/`stacked`/`yLog` charts
 and kitty/paste key fixes in all four SDKs, and left the TypeScript-only slider
-`input` event deferred. `docs/sync.md` lists what was ported, what was
-deferred and why.
+`input` event deferred. The `v1.0.5` sync adds OSC 5522 clipboard packets,
+key/input decoding and wire-framing fixes, plain-text hardening, `picker-tap`
+and editor viewport props in all four SDKs; the slider `input` event is still
+TypeScript-only upstream and remains deferred. `docs/sync.md` lists what was
+ported, what was deferred and why.
 
 Upstream feature sync is **active**: port features on the usual branch and
 review path. Security, data-loss and protocol correctness fixes take priority

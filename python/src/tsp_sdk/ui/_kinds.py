@@ -107,6 +107,7 @@ from ._types import (
     PickerState,
     PickerStrip,
     PickerTab,
+    PickerTap,
     PickerWindow,
     PrefsEditing,
     PrefsPage,
@@ -336,7 +337,8 @@ def scroll(
     **common: Unpack[Common],
 ) -> Node:
     """A box that scrolls its children inside its bound; `stick="end"` keeps
-    it at the end while content grows (logs, chats) until the user scrolls up."""
+    it at the end while content grows (logs, chats) until the user scrolls up
+    or opens a fold that runs past it."""
     own = {"variant": variant, "stick": stick, "pinned": pinned, "bar": bar, "gap": gap, "noun": noun}
     return make("scroll", own, children, common)
 
@@ -754,6 +756,7 @@ def picker(
     *children: Node | None,
     size: PickerSize | None = None,
     layout: PickerLayout | None = None,
+    tap: PickerTap | None = None,
     preview: PickerPreview | None = None,
     title: Text | None = None,
     subtitle: Text | None = None,
@@ -787,9 +790,10 @@ def picker(
 ) -> Node:
     """A searchable picker sheet; children are its preview pane's content.
     `window` places `order` in a longer list (terminal feature `window`;
-    `on_range` asks for the entries it lacks)."""
+    `on_range` asks for the entries it lacks). On phones `tap="select"`
+    leaves activation to a separate action (terminal feature `picker-tap`)."""
     own: dict[str, Json] = {
-        "size": size, "layout": layout, "preview": preview, "title": title, "subtitle": subtitle,
+        "size": size, "layout": layout, "tap": tap, "preview": preview, "title": title, "subtitle": subtitle,
         "icon": icon, "query": query, "cursor": cursor, "placeholder": placeholder, "noun": noun,
         "focus": focus, "state": state, "message": message, "empty": empty, "total": total,
         "items": items, "itemsAdd": items_add, "itemsDel": items_del, "order": order,
@@ -949,20 +953,32 @@ def editor(
     prompt: Text | None = None,
     mode: str | None = None,
     lang: str | None = None,
+    highlight: bool | None = None,
     readonly: bool | None = None,
     sendable: bool | None = None,
     typeahead: bool | None = None,
+    nowrap: bool | None = None,
+    topline: int | None = None,
+    follow_cursor: bool | None = None,
+    gutter: Sequence[Text] | None = None,
+    virt: Sequence[Text] | None = None,
     max_lines: int | None = None,
     variant: InputVariant | None = None,
     buttons: Sequence[AddonButton] | None = None,
     **common: Unpack[Common],
 ) -> Node:
     """A multi-line text field; the program owns its text and caret.
-    `buttons` are attached buttons (each sends `action` with its `act`)."""
+    `buttons` are attached buttons (each sends `action` with its `act`).
+    `highlight` disables syntax highlighting while keeping `lang`'s code
+    presentation; `nowrap` clips long lines; `topline` is the zero-based line
+    at the top; `follow_cursor` toggles caret following; `gutter` and `virt`
+    add per-line annotations outside the text."""
     own = {
         "text": text, "cursor": cursor, "anchor": anchor, "decor": decor, "ghost": ghost,
         "placeholder": placeholder, "prompt": prompt, "mode": mode, "lang": lang,
-        "readonly": readonly, "sendable": sendable, "typeahead": typeahead,
+        "highlight": highlight, "readonly": readonly, "sendable": sendable,
+        "typeahead": typeahead, "nowrap": nowrap, "topline": topline,
+        "followCursor": follow_cursor, "gutter": gutter, "virt": virt,
         "maxLines": max_lines, "variant": variant, "buttons": buttons,
     }  # fmt: skip
     return make("editor", own, (), common)

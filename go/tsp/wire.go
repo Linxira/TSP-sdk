@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strconv"
 )
 
@@ -193,6 +194,8 @@ const (
 	TermFeatureAnnotate = "annotate"
 	// TermFeatureWindow says a picker honors its window prop and sends range events.
 	TermFeatureWindow = "window"
+	// TermFeaturePickerTap says phone pickers honor tap: "select".
+	TermFeaturePickerTap = "picker-tap"
 	// TermFeatureInline says a screen surface opened with inline:true draws
 	// in place of the live inline surface, kept unseen until it closes.
 	TermFeatureInline = "inline"
@@ -376,18 +379,30 @@ func chunkEnd(body []byte, start, limit int) int {
 	if target >= len(body) {
 		return len(body)
 	}
-	safe := func(at int) bool { return body[at]&0xc0 != 0x80 && !leadsWithParam(body[at:]) }
-	for at := target; at > start; at-- {
-		if safe(at) {
-			return at
+	// Every byte of a parameter's key leads with that parameter, and the byte
+	// on either side of the key does not, so one look decides a whole key.
+	at := target
+	if leadsWithParam(body[at:]) {
+		for at > start && keyByte(body[at]) {
+			at--
 		}
 	}
-	for at := target + 1; at < len(body); at++ {
-		if safe(at) {
-			return at
+	for at > start && body[at]&0xc0 == 0x80 {
+		at--
+	}
+	if at > start {
+		return at
+	}
+	at = target + 1
+	for at < len(body) && body[at]&0xc0 == 0x80 {
+		at++
+	}
+	if leadsWithParam(body[at:]) {
+		for keyByte(body[at]) {
+			at++
 		}
 	}
-	return len(body)
+	return at
 }
 
 // Chunks splits body into pieces of at most limit bytes that the host's parser
@@ -406,16 +421,45 @@ func Chunks(body []byte, limit int) [][]byte {
 	return out
 }
 
+// checkHead returns an error when verb or a parameter holds a byte that a
+// parser would not read back as part of it. An ESC there would end the message
+// early and leave the rest to the terminal as escape sequences.
+func checkHead(verb string, params []Param) error {
+	if verb == "" || !validParam(nil, []byte(verb)) {
+		return fmt.Errorf("tsp: invalid verb %q", verb)
+	}
+	for _, p := range params {
+		if p.Key == "" || !validParam([]byte(p.Key), []byte(p.Value)) {
+			return fmt.Errorf("tsp: invalid parameter %q=%q: a value is printable ASCII without spaces or ';'", p.Key, p.Value)
+		}
+	}
+	return nil
+}
+
 // Encode frames body as one TSP message of verb with params, chunked with
 // chunk id chunk when body is over limit. It uses APC framing; use
-// EncodeWith to choose OSC 877 for a ConPTY host.
+// EncodeWith to choose OSC 877 for a ConPTY host. It returns nil when verb,
+// a parameter or chunk holds a byte that the framing does not allow.
 func Encode(verb string, params []Param, body []byte, limit int, chunk string) []byte {
 	return EncodeWith(FramingAPC, verb, params, body, limit, chunk)
 }
 
 // EncodeWith frames body as one TSP message of verb with params in framing,
-// chunked with chunk id chunk when body is over limit.
+// chunked with chunk id chunk when body is over limit. It returns nil when
+// verb, a parameter or chunk holds a byte that the framing does not allow.
 func EncodeWith(framing Framing, verb string, params []Param, body []byte, limit int, chunk string) []byte {
+	out, err := encodeWith(framing, verb, params, body, limit, chunk)
+	if err != nil {
+		return nil
+	}
+	return out
+}
+
+// encodeWith is EncodeWith with the reason a message was refused.
+func encodeWith(framing Framing, verb string, params []Param, body []byte, limit int, chunk string) ([]byte, error) {
+	if err := checkHead(verb, params); err != nil {
+		return nil, err
+	}
 	var out bytes.Buffer
 	prefix := framingPrefix(framing)
 	head := func(params []Param) {
@@ -433,7 +477,10 @@ func EncodeWith(framing Framing, verb string, params []Param, body []byte, limit
 		head(params)
 		out.Write(body)
 		out.WriteString(stTerm)
-		return out.Bytes()
+		return out.Bytes(), nil
+	}
+	if err := checkHead(verb, []Param{{"c", chunk}}); err != nil {
+		return nil, err
 	}
 	pieces := Chunks(body, limit)
 	for i, piece := range pieces {
@@ -449,7 +496,7 @@ func EncodeWith(framing Framing, verb string, params []Param, body []byte, limit
 		out.Write(piece)
 		out.WriteString(stTerm)
 	}
-	return out.Bytes()
+	return out.Bytes(), nil
 }
 
 // BlobProfile is a host's blob limits. The Zeta host uses
@@ -521,6 +568,9 @@ func encodeBlob(framing Framing, profile BlobProfile, data []byte, mime string, 
 	if mime != "" {
 		params = append(params, Param{"mime", mime})
 	}
+	if err := checkHead(VerbBlob, params); err != nil {
+		return nil, nil, "", err
+	}
 	header := len(framingPrefix(framing)) + len(VerbBlob) + 1
 	for _, p := range params {
 		header += len(p.Key) + 1 + len(p.Value) + 1
@@ -529,7 +579,10 @@ func encodeBlob(framing Framing, profile BlobProfile, data []byte, mime string, 
 		return nil, nil, "", ErrMessageTooLarge
 	}
 	body := base64.StdEncoding.AppendEncode(nil, data)
-	out := EncodeWith(framing, VerbBlob, params, body, limit, chunk)
+	out, err := encodeWith(framing, VerbBlob, params, body, limit, chunk)
+	if err != nil {
+		return nil, nil, "", err
+	}
 	if len(out) > profile.MaxMessage {
 		return nil, nil, "", ErrMessageTooLarge
 	}

@@ -50,6 +50,26 @@ func TestJSONCarriesValueAndOpen(t *testing.T) {
 	}
 }
 
+func TestEditorViewportProps(t *testing.T) {
+	e := ui.Editor{
+		Common:       ui.Common{Key: "ed"},
+		Field:        ui.Field{Text: "let café", Cursor: new(4)},
+		Highlight:    new(false),
+		Nowrap:       true,
+		Topline:      new(0),
+		FollowCursor: new(false),
+		Gutter:       []ui.Rich{ui.T("1 │ "), ui.Spans(ui.Span{T: "2 │ ", S: "accent"}), ui.T("")},
+		Virt:         []ui.Rich{ui.T(""), ui.T(" : number"), ui.T("end")},
+	}
+	want := `{"cursor":4,"followCursor":false,"gutter":["1 │ ",[{"s":"accent","t":"2 │ "}],""],"highlight":false,"key":"ed","nowrap":true,"text":"let café","topline":0,"virt":[""," : number","end"]}`
+	if got := props(t, e); got != want {
+		t.Errorf("editor viewport\n got %s\nwant %s", got, want)
+	}
+	if got := props(t, ui.Editor{}); got != "null" {
+		t.Errorf("zero editor: %s", got)
+	}
+}
+
 func TestPointersSayZero(t *testing.T) {
 	cases := []struct {
 		e    tsp.Element

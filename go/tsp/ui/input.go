@@ -85,6 +85,23 @@ type Decor struct {
 type Editor struct {
 	Common
 	Field
+	// Highlight disables syntax highlighting while keeping Lang's code
+	// presentation when false (default true).
+	Highlight *bool `json:"highlight,omitzero"`
+	// Nowrap clips long lines instead of soft-wrapping them (default false).
+	Nowrap bool `json:"nowrap,omitzero"`
+	// Topline is the zero-based logical line at the top; it takes precedence
+	// over cursor following.
+	Topline *int `json:"topline,omitzero"`
+	// FollowCursor follows caret movement when Topline is absent (default
+	// true); false preserves scrolling.
+	FollowCursor *bool `json:"followCursor,omitzero"`
+	// Gutter is one entry per logical line in a shared gutter column; it is
+	// not part of the text or its offsets.
+	Gutter []Rich `json:"gutter,omitzero"`
+	// Virt is one entry per logical line, at its end; it is not part of the
+	// text or its offsets.
+	Virt []Rich `json:"virt,omitzero"`
 	// MaxLines caps the height at n lines and scrolls inside.
 	MaxLines int `json:"maxLines,omitzero"`
 }

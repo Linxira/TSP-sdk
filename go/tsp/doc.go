@@ -8,8 +8,9 @@
 //   - Wire: constants, messages in both directions, Encode (APC framing)
 //     and EncodeWith (APC or OSC 877), EncodeBlob with the host's blob
 //     profile, SplitMessage and DecodeEvent.
-//   - Input: Parser splits TSP replies, events and DA1 answers out of the
-//     pty's input; KeyDecoder turns the rest into Keys.
+//   - Input: Parser splits TSP replies, events, OSC 5522 clipboard packets
+//     and DA1 answers out of the pty's input; KeyDecoder turns the rest into
+//     Keys.
 //   - Nodes: Node, Nodes and View, with Handlers attached to nodes. Typed
 //     builders for every kind live in package ui, and for el tags in
 //     package el.
@@ -17,9 +18,9 @@
 //     from keys, exactly as the host's plugin worker does.
 //   - Session: Connect does the hello handshake in raw mode; Session.Open
 //     opens surfaces whose Render keeps to credit-based flow control;
-//     Session.Next and Session.Run read keys and unhandled events, running
-//     node handlers on the reading goroutine; Session.Close restores the
-//     terminal.
+//     Session.Next and Session.Run read keys, clipboard packets and
+//     unhandled events, running node handlers on the reading goroutine;
+//     Session.Close restores the terminal.
 //   - Helpers: Print shows a static view kept in the scrollback, Ask shows
 //     a form and returns its answer, Plain renders a view as text.
 //

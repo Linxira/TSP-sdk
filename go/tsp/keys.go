@@ -50,7 +50,7 @@ func (k Key) Is(chord string) bool { return k.String() == chord }
 type KeyDecoder struct {
 	buf     []byte
 	paste   bool
-	scanned int // Paste bytes already ruled out as the start of pasteOff.
+	scanned int // Bytes of buf already ruled out as the end of what it holds.
 	keys    []Key
 }
 
@@ -95,10 +95,12 @@ func (d *KeyDecoder) run(flush bool) {
 		if n == 0 {
 			if flush {
 				d.buf = nil
+				d.scanned = 0
 			}
 			return
 		}
 		d.buf = d.buf[n:]
+		d.scanned = 0
 		if ok {
 			d.keys = append(d.keys, key)
 		}
@@ -170,13 +172,36 @@ func (d *KeyDecoder) escape(b []byte, flush bool) (Key, int, bool) {
 	}
 	switch b[1] {
 	case 0x1b:
+		if len(b) == 2 {
+			if flush {
+				return alt(Key{Name: "escape"}), 2, true
+			}
+			return Key{}, 0, false
+		}
+		if b[2] == '[' || b[2] == 'O' {
+			if flush && len(b) == 3 {
+				return alt(Key{Name: "escape"}), 2, true
+			}
+			key, n, ok := d.escape(b[1:], flush)
+			if n == 0 {
+				if !flush {
+					return Key{}, 0, false
+				}
+				return Key{}, len(b), false
+			}
+			if !ok {
+				return Key{}, n + 1, false
+			}
+			return alt(key), n + 1, true
+		}
 		return alt(Key{Name: "escape"}), 2, true
 	case '_', ']', 'P', '^', 'X':
-		for i := 2; i < len(b); i++ {
+		for i := max(d.scanned, 2); i < len(b); i++ {
 			if b[i] == 0x07 || (b[i] == '\\' && b[i-1] == 0x1b) {
 				return Key{}, i + 1, false
 			}
 		}
+		d.scanned = len(b)
 		return Key{}, 0, false
 	case '[':
 		return d.csi(b, flush)
@@ -213,12 +238,13 @@ var csiFinalKeys = map[byte]string{
 var tildeKeys = map[int]string{
 	1: "home", 2: "insert", 3: "delete", 4: "end", 5: "page_up", 6: "page_down", 7: "home", 8: "end",
 	11: "f1", 12: "f2", 13: "f3", 14: "f4", 15: "f5", 17: "f6", 18: "f7", 19: "f8", 20: "f9",
-	21: "f10", 23: "f11", 24: "f12", 29: "menu",
+	21: "f10", 23: "f11", 24: "f12", 25: "f13", 26: "f14", 28: "f15", 29: "menu",
+	31: "f17", 32: "f18", 33: "f19", 34: "f20",
 }
 
 // kittyKeys names the kitty functional key codes that are not characters.
 var kittyKeys = map[int]string{
-	27: "escape", 13: "enter", 9: "tab", 127: "backspace",
+	27: "escape", 13: "enter", 9: "tab", 8: "backspace", 127: "backspace",
 	57358: "caps_lock", 57359: "scroll_lock", 57360: "num_lock", 57361: "print_screen",
 	57362: "pause", 57363: "menu", 57414: "enter", 57417: "left", 57418: "right", 57419: "up",
 	57420: "down", 57421: "page_up", 57422: "page_down", 57423: "home", 57424: "end",
@@ -230,19 +256,72 @@ var kittyKeypad = map[int]rune{
 	57409: '.', 57410: '/', 57411: '*', 57412: '-', 57413: '+', 57415: '=', 57416: ',',
 }
 
+// parseSub parses one unsigned decimal subparameter. present is false for an
+// empty part; ok is false for a non-numeric or oversized value.
+func parseSub(s string) (value int, present, ok bool) {
+	if s == "" {
+		return 0, false, true
+	}
+	for i := range len(s) {
+		if s[i] < '0' || s[i] > '9' {
+			return 0, true, false
+		}
+	}
+	digits := strings.TrimLeft(s, "0")
+	if digits == "" {
+		return 0, true, true
+	}
+	if len(digits) > 7 {
+		return 0, true, false
+	}
+	n, err := strconv.Atoi(digits)
+	if err != nil {
+		return 0, true, false
+	}
+	return n, true, true
+}
+
+// parseField parses the value of field i (its first subparameter); an omitted
+// or empty field is zero.
+func parseField(fields []string, i int) (int, bool) {
+	if i >= len(fields) {
+		return 0, true
+	}
+	n, _, ok := parseSub(strings.SplitN(fields[i], ":", 2)[0])
+	return n, ok
+}
+
+// textCode reports whether n is a printable character allowed in kitty
+// shifted and associated-text fields.
+func textCode(n int) bool {
+	return n >= 0x20 && n <= utf8.MaxRune && !(n >= 0x7f && n <= 0x9f) && utf8.ValidRune(rune(n))
+}
+
+// keyName is the lowercase key name of character r.
+func keyName(r rune) string {
+	if r == ' ' {
+		return "space"
+	}
+	return string(unicode.ToLower(r))
+}
+
+// kittyChar builds a kitty character key without deriving Shift from text case.
+func kittyChar(base rune, text string, m int) Key {
+	name := base
+	if text != "" && utf8.RuneCountInString(text) == 1 {
+		name, _ = utf8.DecodeRuneInString(text)
+	}
+	return mods(Key{Name: keyName(name), Text: text}, m)
+}
+
 // csi decodes a CSI key sequence.
 func (d *KeyDecoder) csi(b []byte, flush bool) (Key, int, bool) {
-	i := 2
-	for i < len(b) && b[i] >= 0x30 && b[i] <= 0x3f {
-		i++
-	}
-	for i < len(b) && b[i] >= 0x20 && b[i] <= 0x2f {
-		i++
-	}
+	i := csiFinal(b, d.scanned)
 	if i >= len(b) {
 		if flush {
 			return Key{}, len(b), false
 		}
+		d.scanned = len(b)
 		return Key{}, 0, false
 	}
 	final := b[i]
@@ -251,41 +330,87 @@ func (d *KeyDecoder) csi(b []byte, flush bool) (Key, int, bool) {
 		return Key{}, i, false
 	}
 	params := string(b[2:i])
-	if params != "" && (params[0] < '0' || params[0] > ';') {
-		return Key{}, n, false
+	for k := range len(params) {
+		c := params[k]
+		if !((c >= '0' && c <= '9') || c == ':' || c == ';') {
+			return Key{}, n, false
+		}
 	}
 	fields := strings.Split(params, ";")
-	num := func(i int) int {
-		if i >= len(fields) {
-			return 0
-		}
-		v, _ := strconv.Atoi(strings.SplitN(fields[i], ":", 2)[0])
-		return v
-	}
 	if released(fields) {
 		return Key{}, n, false
 	}
 	if b[1] == 'O' {
 		name, ok := ss3Keys[final]
-		return mods(Key{Name: name}, num(1)), n, ok
+		m, mok := parseField(fields, 1)
+		if !mok {
+			return Key{}, n, false
+		}
+		return mods(Key{Name: name}, m), n, ok
 	}
 	switch {
 	case final == '~':
-		code := num(0)
+		code, ok := parseField(fields, 0)
+		if !ok {
+			return Key{}, n, false
+		}
 		if code == 200 {
 			d.paste = true
 			return Key{}, n, false
 		}
+		m, mok := parseField(fields, 1)
+		if !mok {
+			return Key{}, n, false
+		}
+		if code == 27 {
+			if len(fields) < 3 {
+				return Key{}, n, false
+			}
+			charCode, cok := parseField(fields, 2)
+			if !cok {
+				return Key{}, n, false
+			}
+			key, ok := otherKey(charCode, m)
+			return key, n, ok
+		}
 		name, ok := tildeKeys[code]
-		return mods(Key{Name: name}, num(1)), n, ok
+		if !ok {
+			return Key{}, n, false
+		}
+		return mods(Key{Name: name}, m), n, true
+	case final == 'R':
+		// Cursor position reports are CSI row;col R; tmux encodes modified F3 as CSI 1;mods R.
+		if len(fields) != 2 || fields[0] != "1" || strings.Contains(fields[1], ":") {
+			return Key{}, n, false
+		}
+		m, ok := parseField(fields, 1)
+		if !ok || m < 2 || m > 16 {
+			return Key{}, n, false
+		}
+		return mods(Key{Name: "f3"}, m), n, true
 	case final == 'Z':
-		return mods(Key{Name: "tab", Shift: true}, num(1)), n, true
+		m, ok := parseField(fields, 1)
+		if !ok {
+			return Key{}, n, false
+		}
+		return mods(Key{Name: "tab", Shift: true}, m), n, true
 	case final == 'u':
-		key, ok := kitty(fields, num(1))
+		m, ok := parseField(fields, 1)
+		if !ok {
+			return Key{}, n, false
+		}
+		key, ok := kitty(fields, m)
 		return key, n, ok
 	}
 	name, ok := csiFinalKeys[final]
-	return mods(Key{Name: name}, num(1)), n, ok
+	if !ok {
+		return Key{}, n, false
+	}
+	m, mok := parseField(fields, 1)
+	if !mok {
+		return Key{}, n, false
+	}
+	return mods(Key{Name: name}, m), n, true
 }
 
 // released reports whether a kitty key's event type is a release.
@@ -294,60 +419,79 @@ func released(fields []string) bool {
 		return false
 	}
 	sub := strings.Split(fields[1], ":")
-	return len(sub) > 1 && sub[1] == "3"
+	if len(sub) < 2 || sub[1] == "" {
+		return false
+	}
+	for i := range len(sub[1]) {
+		if sub[1][i] < '0' || sub[1][i] > '9' {
+			return false
+		}
+	}
+	return strings.TrimLeft(sub[1], "0") == "3"
 }
 
-// kitty decodes a CSI <code>[;mods] u key.
+// kitty decodes a CSI <code>[:shifted][;mods][;text] u key.
 func kitty(fields []string, m int) (Key, bool) {
 	codes := strings.Split(fields[0], ":")
-	code, err := strconv.Atoi(codes[0])
-	if err != nil || code < 0 || code > utf8.MaxRune || !utf8.ValidRune(rune(code)) {
+	code, present, ok := parseSub(codes[0])
+	if !present || !ok || code < 0 || code > utf8.MaxRune || !utf8.ValidRune(rune(code)) {
 		return Key{}, false
 	}
 	var text strings.Builder
 	if len(fields) > 2 {
 		for _, value := range strings.Split(fields[2], ":") {
-			n, err := strconv.Atoi(value)
-			if err == nil && n >= 0 && n <= utf8.MaxRune && utf8.ValidRune(rune(n)) {
+			n, present, ok := parseSub(value)
+			if present && ok && textCode(n) {
 				text.WriteRune(rune(n))
 			}
 		}
 	}
+	assoc := text.String()
 	if name, ok := kittyKeys[code]; ok {
-		return mods(Key{Name: name, Text: text.String()}, m), true
+		return mods(Key{Name: name, Text: assoc}, m), true
 	}
-	r := rune(code)
+	if code >= 57376 && code <= 57398 {
+		return mods(Key{Name: "f" + strconv.Itoa(13+code-57376), Text: assoc}, m), true
+	}
+	if code == 0 {
+		if assoc == "" {
+			return Key{}, false
+		}
+		base, _ := utf8.DecodeRuneInString(assoc)
+		return kittyChar(base, assoc, m), true
+	}
+	var base rune
+	keypad := false
 	switch {
-	case code >= 57376 && code <= 57398:
-		return mods(Key{Name: "f" + strconv.Itoa(13+code-57376)}, m), true
 	case code >= 57399 && code <= 57408:
-		r = rune('0' + code - 57399)
+		base = rune('0' + code - 57399)
+		keypad = true
 	case kittyKeypad[code] != 0:
-		r = kittyKeypad[code]
-	case code >= 57344:
+		base = kittyKeypad[code]
+		keypad = true
+	case code >= 57344 && code <= 57454:
 		return Key{}, false
+	case code < 0x20 || (code >= 0x7f && code < 0xa0):
+		return Key{}, false
+	default:
+		base = rune(code)
 	}
 	bits := max(m-1, 0)
-	if text.Len() == 0 && bits&62 == 0 {
-		typed := r
-		if bits&1 != 0 {
-			typed = usShift(r)
+	typed := assoc
+	if typed == "" && bits&62 == 0 {
+		r := base
+		if bits&1 != 0 && !keypad {
+			r = usShift(base)
 			if len(codes) > 1 {
-				n, err := strconv.Atoi(codes[1])
-				if err == nil && n >= 0 && n <= utf8.MaxRune && utf8.ValidRune(rune(n)) {
-					typed = rune(n)
+				n, present, ok := parseSub(codes[1])
+				if present && ok && textCode(n) {
+					r = rune(n)
 				}
 			}
 		}
-		text.WriteRune(typed)
+		typed = string(r)
 	}
-	k := char(r)
-	k.Text = text.String()
-	if utf8.RuneCountInString(k.Text) == 1 {
-		typed, _ := utf8.DecodeRuneInString(k.Text)
-		k = char(typed)
-	}
-	return mods(k, m), true
+	return kittyChar(base, typed, m), true
 }
 
 // usShift is the plugin decoder's fallback when kitty omits a shifted code.
@@ -359,6 +503,9 @@ func usShift(r rune) rune {
 	const shifted = "!@#$%^&*()_+{}|:\"<>?~"
 	if i := strings.IndexRune(base, r); i >= 0 {
 		return rune(shifted[i])
+	}
+	if r > unicode.MaxASCII {
+		return unicode.ToUpper(r)
 	}
 	return r
 }
@@ -374,4 +521,42 @@ func mods(k Key, m int) Key {
 	k.Ctrl = k.Ctrl || bits&4 != 0
 	k.Meta = k.Meta || bits&8 != 0 || bits&32 != 0
 	return k
+}
+
+// otherKey decodes the key code of a modifyOtherKeys sequence
+// (CSI 27;mods;code ~, sent when modifyOtherKeys is on and kitty keys are off).
+func otherKey(code, m int) (Key, bool) {
+	if code < 0 || code > utf8.MaxRune || !utf8.ValidRune(rune(code)) {
+		return Key{}, false
+	}
+	switch code {
+	case 27:
+		return mods(Key{Name: "escape"}, m), true
+	case 13:
+		return mods(Key{Name: "enter"}, m), true
+	case 9:
+		return mods(Key{Name: "tab"}, m), true
+	case 8, 127:
+		return mods(Key{Name: "backspace"}, m), true
+	case 32:
+		k := mods(Key{Name: "space"}, m)
+		if !k.Ctrl && !k.Alt && !k.Meta {
+			k.Text = " "
+		}
+		return k, true
+	}
+	if code < 32 || (code >= 0x7f && code < 0xa0) || (code >= 57344 && code <= 57454) {
+		return Key{}, false
+	}
+	r := rune(code)
+	lower := unicode.ToLower(r)
+	k := mods(Key{Name: string(lower), Shift: r != lower}, m)
+	if !k.Ctrl && !k.Alt && !k.Meta {
+		if k.Shift {
+			k.Text = string(unicode.ToUpper(r))
+		} else {
+			k.Text = string(r)
+		}
+	}
+	return k, true
 }

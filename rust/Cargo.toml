@@ -51,6 +51,22 @@ name = "table"
 path = "examples/table.rs"
 
 [[test]]
+name = "wire"
+path = "tests/wire.rs"
+
+[[test]]
+name = "keys"
+path = "tests/keys.rs"
+
+[[test]]
+name = "keys_kitty"
+path = "tests/keys_kitty.rs"
+
+[[test]]
+name = "keys_pua_flush"
+path = "tests/keys_pua_flush.rs"
+
+[[test]]
 name = "session"
 path = "tests/session.rs"
 

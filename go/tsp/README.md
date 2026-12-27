@@ -138,7 +138,9 @@ values, without tracking radio changes. Outside a TSP host it asks on the comman
    chunker, `Chunks`), `EncodeBlob`, `SplitMessage`, `DecodeEvent`. JSON is
    compact and absent fields are omitted.
 2. **Input.** `Parser.Feed`/`Flush` yields `Item`s in order: pass-through
-   key bytes, `*Reply`, `Event` or DA1. `KeyDecoder` turns key bytes into
+   key bytes, `*Reply`, `Event`, `Clipboard` (the bytes of an `OSC 5522`
+   packet after `5522;`; inside a bracketed paste a packet stays key bytes)
+   or DA1. `KeyDecoder` turns key bytes into
    `Key{Name, Text, Ctrl, Alt, Shift, Meta}` (legacy xterm, kitty CSI u,
    bracketed paste); `key.Is("ctrl+c")` matches a chord.
 3. **Nodes.** `tsp.Node{Kind, Props, Children, Handlers}` is any kind with
@@ -237,9 +239,10 @@ ui.Editor{Common: ui.Common{Key: "ed", OnSend: func(e *tsp.Send) { … }}}
 An event is routed by its `sf` and `id` to the node with that id in the
 view last rendered (a list's `select`/`activate` name the list). Handlers
 run on the goroutine that reads input, inside `Session.Next` or
-`Session.Run`; a handled event is consumed, every other key and event is
-returned to the program. Acks are consumed by the session; `resize`,
-`theme` and `motion` update `Session.Caps` and are returned too.
+`Session.Run`; a handled event is consumed, every other key, clipboard
+packet and event is returned to the program. Acks are consumed by the
+session; `resize`, `theme` and `motion` update `Session.Caps` and are
+returned too.
 
 ## Sessions
 
@@ -252,6 +255,7 @@ _ = sf.Render(view)
 err = s.Run(ctx, func(in tsp.Input) error {
 	switch in := in.(type) {
 	case tsp.Key:      // keys, Ctrl+C included (raw mode)
+	case tsp.Clipboard: // OSC 5522 packet bytes after "5522;"
 	case *tsp.Resize:  // and the other unhandled events
 	}
 	return nil // tsp.ErrStop ends Run
@@ -283,6 +287,8 @@ err = s.Run(ctx, func(in tsp.Input) error {
   session may own the process tty. Setup failures and write failures still
   reset modes and restore the tty.
 - Input flushes after 30 ms of inactivity independently of `Next` deadlines.
+  A clipboard packet that never ends is dropped at the next control byte
+  (Ctrl+C, the ESC of a key), which is read as a key, or after 2 s without input.
   Incomplete key sequences are dropped; pastes wait for their closing marker.
 
 ## Helpers

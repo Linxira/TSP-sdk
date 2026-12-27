@@ -27,6 +27,30 @@ def test_layout_transition_props_use_wire_names() -> None:
     assert n.props == {"transition": "layout", "transitionMs": 300, "motionKey": "card-7"}
 
 
+def test_editor_viewport_props_use_wire_names() -> None:
+    n = ui.editor(
+        "let café",
+        cursor=4,
+        highlight=False,
+        nowrap=True,
+        topline=0,
+        follow_cursor=False,
+        gutter=["1 │ ", [{"t": "2 │ ", "s": "accent"}], ""],
+        virt=["", " : number", "end"],
+    )
+    assert n.props == {
+        "text": "let café",
+        "cursor": 4,
+        "highlight": False,
+        "nowrap": True,
+        "topline": 0,
+        "followCursor": False,
+        "gutter": ["1 │ ", [{"t": "2 │ ", "s": "accent"}], ""],
+        "virt": ["", " : number", "end"],
+    }
+    assert ui.editor().props == {"text": ""}
+
+
 def test_drag_and_drop_props_keep_their_wire_names() -> None:
     assert ui.col(drag="reorder-layer").props == {"drag": "reorder-layer"}
     assert ui.text("a", drop="move-fact").props == {"text": "a", "drop": "move-fact"}

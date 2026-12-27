@@ -77,6 +77,9 @@ pub enum Error {
 	/// A view or node in wire form is malformed.
 	#[error("{0}")]
 	InvalidView(String),
+	/// A message verb, parameter or chunk holds a byte the framing does not allow.
+	#[error("{0}")]
+	InvalidMessage(String),
 	/// A blob over 16 MiB.
 	#[error("a blob of {0} bytes is over the 16 MiB limit")]
 	BlobTooLarge(usize),

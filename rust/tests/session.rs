@@ -166,6 +166,40 @@ fn text_view(text: &str) -> View {
 }
 
 #[test]
+fn a_failed_ack_flush_keeps_the_rest_of_the_read_for_the_next_query() {
+	let (mut session, pipes) = connected::<()>(1);
+	let sf = session.open(SurfaceOptions::flow()).unwrap();
+	session.render(sf, text_view("first")).unwrap();
+	session.render(sf, text_view("second")).unwrap();
+	pipes.borrow_mut().fail.push_back(b"\x1b_tsp;f;".to_vec());
+	let mut batch = event(&json!({"ev":"ack","sf":"s1","s":1}));
+	batch.extend_from_slice(b"x\x1b_tsp;r;{\"r\":\"blobs\",\"have\":[\"a\"]}\x1b\\");
+	pipes.borrow_mut().input.push_back(batch);
+	assert!(matches!(session.blobs(vec!["a".into()]), Err(Error::Io(_))));
+
+	session.send(sf, Vec::new()).unwrap();
+	pipes
+		.borrow_mut()
+		.input
+		.push_back(b"\x1b_tsp;r;{\"r\":\"blobs\",\"have\":[\"b\"]}\x1b\\".to_vec());
+	pipes.borrow_mut().input.push_back(Vec::new());
+	assert_eq!(session.blobs(vec!["b".into()]).unwrap(), ["b"]);
+	assert!(matches!(session.next(Some(Duration::ZERO)).unwrap(), Some(Input::Key(k)) if k.is("x")));
+}
+
+#[test]
+fn a_failed_blob_query_write_does_not_consume_a_reply() {
+	let (mut session, pipes) = connected::<()>(2);
+	pipes.borrow_mut().fail.push_back(b"\x1b_tsp;q;".to_vec());
+	assert!(matches!(session.blobs(vec!["a".into()]), Err(Error::Io(_))));
+	pipes
+		.borrow_mut()
+		.input
+		.push_back(b"\x1b_tsp;r;{\"r\":\"blobs\",\"have\":[\"b\"]}\x1b\\".to_vec());
+	assert_eq!(session.blobs(vec!["b".into()]).unwrap(), ["b"]);
+}
+
+#[test]
 fn a_wake_ends_an_unbounded_wait() {
 	let (mut term, _pipes) = terminal(vec![hello(4), DA1.to_vec()]);
 	term.waker = Some(Waker::new().expect("waker"));
@@ -407,6 +441,60 @@ fn a_lone_escape_becomes_a_key_after_quiet() {
 }
 
 #[test]
+fn an_escape_before_a_clipboard_packet_stays_escape_and_the_next_key_stays_plain() {
+	let (mut session, pipes) = connected::<()>(2);
+	pipes
+		.borrow_mut()
+		.input
+		.push_back(b"\x1b\x1b]5522;clip\x07x".to_vec());
+	let input = session.next(Some(Duration::from_secs(5))).expect("next");
+	assert!(matches!(input, Some(Input::Key(k)) if k.is("escape")));
+	let input = session.next(Some(Duration::from_secs(5))).expect("next");
+	assert!(matches!(input, Some(Input::Clipboard(bytes)) if bytes.as_slice() == b"clip"));
+	let input = session.next(Some(Duration::from_secs(5))).expect("next");
+	assert!(matches!(input, Some(Input::Key(k)) if k.is("x")));
+}
+
+#[test]
+fn ctrl_c_gets_through_an_unterminated_clipboard_packet() {
+	let (mut session, pipes) = connected::<()>(2);
+	pipes
+		.borrow_mut()
+		.input
+		.extend([b"\x1b]5522;type=read;Zm9v".to_vec(), b"\x03".to_vec()]);
+	let input = session.next(Some(Duration::ZERO)).expect("next");
+	assert!(matches!(input, Some(Input::Key(k)) if k.is("ctrl+c")));
+}
+
+#[test]
+fn an_unterminated_clipboard_packet_is_dropped_after_quiet() {
+	let (mut session, pipes) = connected::<()>(2);
+	// The packet's last byte is an Escape press: the only key to come out.
+	pipes
+		.borrow_mut()
+		.input
+		.push_back(b"\x1b]5522;type=read;Zm9v\x1b".to_vec());
+	let input = session.next(Some(Duration::from_secs(10))).expect("next");
+	assert!(matches!(input, Some(Input::Key(k)) if k.is("escape")));
+	pipes.borrow_mut().input.push_back(b"q".to_vec());
+	let input = session.next(Some(Duration::from_secs(10))).expect("next");
+	assert!(matches!(input, Some(Input::Key(k)) if k.is("q")));
+}
+
+#[test]
+fn an_escape_before_an_ack_or_reply_stays_escape_and_the_next_key_stays_plain() {
+	for message in [event(&json!({"ev": "ack", "sf": "s1", "s": 1})), hello(2), DA1.to_vec()] {
+		let (mut session, pipes) = connected::<()>(2);
+		let bytes = [b"\x1b".as_slice(), &message, b"x"].concat();
+		pipes.borrow_mut().input.push_back(bytes);
+		for chord in ["escape", "x"] {
+			let input = session.next(Some(Duration::ZERO)).expect("next");
+			assert!(matches!(input, Some(Input::Key(k)) if k.is(chord)), "expected {chord}");
+		}
+	}
+}
+
+#[test]
 fn duplicate_ids_reject_the_view_and_send_nothing() {
 	let (mut session, pipes) = connected::<()>(2);
 	let sf = session.open(SurfaceOptions::flow()).expect("open");
@@ -630,6 +718,28 @@ fn failed_mode_setup_resets_attempted_modes_and_restores() {
 	assert!(pipes.restored);
 	assert!(pipes.output.ends_with(b"\x1b[<u\x1b[?2004l"));
 	assert_eq!(pipes.modes, (false, false));
+}
+
+#[test]
+fn hello_with_zero_limits_falls_back_to_defaults() {
+	let body = json!({"r": "hello", "v": 1, "term": "tsp", "ver": "0.4.3",
+		"kinds": ["col", "text", "el"], "features": [],
+		"apc": 0, "credits": 0, "cols": 100, "dark": false, "reduceMotion": false});
+	let reply = format!("\x1b_tsp;r;{body}\x1b\\").into_bytes();
+	let (term, _pipes) = terminal(vec![reply, DA1.to_vec()]);
+	let session = Session::<()>::with_terminal(
+		term,
+		Options::new()
+			.app("test")
+			.record(None)
+			.timeout(Duration::from_secs(10)),
+	)
+	.expect("handshake runs")
+	.expect("TSP answers");
+	assert_eq!(
+		(session.caps().apc, session.caps().credits),
+		(tsp_sdk::wire::APC_LIMIT, tsp_sdk::wire::CREDITS)
+	);
 }
 
 #[test]
