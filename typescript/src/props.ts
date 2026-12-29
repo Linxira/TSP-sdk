@@ -375,7 +375,7 @@ export type IconName =
    | 'time_spent'
    | (string & {});
 
-/** A size bound: `"<n>ch"` cells, `"<n>lines"` text lines, or a fraction of the parent. */
+/** A size: `"<n>ch"` cells, `"<n>lines"` text lines, or a fraction of the parent. */
 export type Extent = `${number}ch` | `${number}lines` | number;
 
 /** Width and height bounds. */
@@ -467,8 +467,12 @@ export interface CommonProps {
    readonly href?: string;
    readonly grow?: number;
    readonly shrink?: number;
-   /** A fraction of the parent, or `content` for the node's own size. */
-   readonly basis?: number | 'content';
+   /**
+    * The size before growing and shrinking, or `content` for the node's own
+    * size without shrinking. Children of a wrapping row with a `"<n>ch"` basis
+    * wrap by each viewer's own width.
+    */
+   readonly basis?: Extent | 'content';
    readonly min?: Bounds;
    readonly max?: Bounds;
    /** `layout` makes the node a layout-transition container: descendants with a `motionKey` glide to their new boxes. */
@@ -1705,6 +1709,8 @@ export interface SwitchProps {
 
 /** Props of `slider`: a drag sends `change` with the value (a pair for a range). */
 export interface SliderProps {
+   /** Also send `input` with each new value while dragging, before the release's `change`. */
+   readonly input?: boolean;
    /** The value, or a `[lo, hi]` range with two thumbs; clamped and moved to the nearest step. */
    readonly value?: number | readonly [number, number];
    /** The low end (default 0). */

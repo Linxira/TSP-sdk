@@ -9,7 +9,7 @@ use serde_json::{Map, Value};
 
 use crate::{
 	Error,
-	wire::{Action, Change, Comment, Edit, Event},
+	wire::{Action, Change, Comment, Edit, Event, Input},
 };
 
 /// A routed event turned into a program message (or not, when it doesn't
@@ -488,6 +488,22 @@ where
 	})
 }
 
+/// Marks a node's `input` prop true unless it was set already.
+pub(crate) fn ensure_input<M>(inner: &mut Inner<M>) {
+	inner.props.entry("input".to_string()).or_insert(Value::Bool(true));
+}
+
+/// The handler of an `input` event.
+pub fn input_handler<M, F>(f: F) -> Handler<M>
+where
+	F: Fn(&Input) -> M + Send + Sync + 'static,
+{
+	Arc::new(move |e| match e {
+		Event::Input(i) => Some(f(i)),
+		_ => None,
+	})
+}
+
 /// The handler of a `comment` event.
 pub fn comment_handler<M, F>(f: F) -> Handler<M>
 where
@@ -610,7 +626,8 @@ macro_rules! base_methods {
 			self
 		}
 
-		/// Flex basis: a fraction of the parent, or the content's size.
+		/// Flex basis: a fraction of the parent, character cells, text lines or
+		/// the content's size.
 		pub fn basis(mut self, basis: impl Into<$crate::ui::Basis>) -> Self {
 			$crate::ui::node::AsNode::as_node(&mut self).set("basis", &basis.into());
 			self
@@ -860,6 +877,22 @@ macro_rules! event_methods {
 					$crate::ui::node::Trigger::Event("change"),
 					$crate::ui::node::change_handler(f),
 				));
+			self
+		}
+
+		/// Maps `input` events (a dragged slider with `input: true`) to a
+		/// message; sets `input` to `true` unless given.
+		pub fn on_input(
+			mut self,
+			f: impl Fn(&$crate::wire::Input) -> M + Send + Sync + 'static,
+		) -> Self {
+			let node = $crate::ui::node::AsNode::as_node(&mut self);
+			let inner = node.inner_mut();
+			$crate::ui::node::ensure_input(inner);
+			inner.handlers.push((
+				$crate::ui::node::Trigger::Event("input"),
+				$crate::ui::node::input_handler(f),
+			));
 			self
 		}
 

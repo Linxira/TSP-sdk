@@ -304,6 +304,9 @@ func (s Switch) Node() tsp.Node { return Build(tsp.KindSwitch, s, nil) }
 // Its Min and Max are the value's ends and shadow Common's size bounds.
 type Slider struct {
 	Common
+	// Input also sends input events with each new value while dragging,
+	// before the release's change event.
+	Input bool `json:"input,omitzero"`
 	// Value is the value (SliderAt) or a range (SliderRange); default Min.
 	Value SliderValue `json:"value,omitzero"`
 	// Min is the low end.

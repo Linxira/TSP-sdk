@@ -89,7 +89,7 @@ func (Clipboard) isInput() {}
 
 // Event is a terminal → program e message. Switch on its concrete type:
 // *Ack, *Resize, *Theme, *Motion, *Features, *Visible, *Checkout, *Toggle, *Select, *Activate,
-// *Range, *Action, *Change, *Focus, *Edit, *Undo, *Send, *ErrorEvent, *Gone or
+// *Range, *Action, *Change, *InputEvent, *Focus, *Edit, *Undo, *Send, *ErrorEvent, *Gone or
 // *UnknownEvent.
 type Event interface {
 	Input
@@ -325,6 +325,15 @@ type Change struct {
 	Values  Values `json:"values,omitempty"`
 }
 
+// InputEvent reports a slider with Input true moved to a new value while
+// dragged; its change event still follows on release. Value is a number or a
+// [lo, hi] list, as decoded by encoding/json.
+type InputEvent struct {
+	EventBase
+	ID    string `json:"id"`
+	Value any    `json:"value"`
+}
+
 // Comment reports a doc comment: a new one on the selection Quote (its
 // first character at UTF-16 offset At of the source), or, when Comment is
 // set, the edited Note of that existing comment.
@@ -423,6 +432,9 @@ func (e *Action) Target() string { return e.ID }
 func (e *Change) Target() string { return e.ID }
 
 // Target is the node the event is about.
+func (e *InputEvent) Target() string { return e.ID }
+
+// Target is the node the event is about.
 func (e *Comment) Target() string { return e.ID }
 
 // Target is the node the event is about.
@@ -480,6 +492,8 @@ func DecodeEvent(body []byte) (Event, bool) {
 		ev = &Action{}
 	case "change":
 		ev = &Change{}
+	case "input":
+		ev = &InputEvent{}
 	case "comment":
 		ev = &Comment{}
 	case "uncomment":

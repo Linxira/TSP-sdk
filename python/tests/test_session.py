@@ -333,6 +333,17 @@ def test_handlers_consume_their_events(connected: Session, term: Term) -> None:
     assert menu == ["rerun", "copy"] and picked == ["main.l.a"]
 
 
+def test_slider_input_handler_consumes_its_event(connected: Session, term: Term) -> None:
+    seen: list[wire.InputEvent] = []
+    surface = connected.open()
+    surface.render([ui.slider(0.4, key="s", on_input=seen.append)])
+    term.event(ev="input", sf="s1", id="main.s", value=0.4)
+    term.event(ev="action", sf="s1", id="main.s", act="done")
+    item = connected.poll(10.0)
+    assert isinstance(item, ActionEvent) and item.act == "done"
+    assert [(e.id, e.value) for e in seen] == [("main.s", 0.4)]
+
+
 def test_events_for_other_surfaces_or_unknown_ids_reach_the_loop(connected: Session, term: Term) -> None:
     surface = connected.open()
     surface.render(ui.html.button("Go", key="go", on_click=lambda e: None))

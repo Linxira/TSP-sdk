@@ -172,6 +172,9 @@ const (
 	FeatureUndo = "undo"
 	// FeatureSend says the program submits text from send events.
 	FeatureSend = "send"
+	// FeatureZetaInput says the program accepts addressed surface input
+	// (`key` and `paste` events) when the terminal also advertises it.
+	FeatureZetaInput = "zeta-input"
 )
 
 // Terminal features listed in the hello reply.
@@ -199,6 +202,9 @@ const (
 	// TermFeatureInline says a screen surface opened with inline:true draws
 	// in place of the live inline surface, kept unseen until it closes.
 	TermFeatureInline = "inline"
+	// TermFeatureZetaInput says the terminal sends addressed surface input
+	// (`key` and `paste` events) when the program also advertises it.
+	TermFeatureZetaInput = "zeta-input"
 )
 
 // Message verbs, program to terminal and terminal to program.

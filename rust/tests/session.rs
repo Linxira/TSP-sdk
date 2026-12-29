@@ -365,6 +365,7 @@ enum Msg {
 	Rerun,
 	Copy,
 	Notify(bool),
+	Input(f64),
 }
 
 #[test]
@@ -384,6 +385,12 @@ fn events_route_to_handlers_and_the_rest_reach_the_loop() {
 			html::checkbox("notify", "on")
 				.key("n")
 				.on_change(|c| Msg::Notify(c.checked == Some(true))),
+		)
+		.child(
+			ui::slider()
+				.key("s")
+				.value(0.4)
+				.on_input(|i| Msg::Input(i.value.as_f64().unwrap_or_default())),
 		)]);
 	session.render(sf, view).expect("render");
 	let sent = written(&pipes);
@@ -392,12 +399,14 @@ fn events_route_to_handlers_and_the_rest_reach_the_loop() {
 		add[4]["c"][0]["c"][0]["p"]["actions"],
 		json!({"click": "click", "menu": ["rerun"], "hold": ["copy"]})
 	);
+	assert_eq!(add[4]["c"][0]["c"][2]["p"]["input"], json!(true));
 
 	for body in [
 		json!({"ev": "action", "sf": "s1", "id": "main.f.go", "act": "click", "values": {"notify": false}}),
 		json!({"ev": "action", "sf": "s1", "id": "main.f.go", "act": "rerun"}),
 		json!({"ev": "action", "sf": "s1", "id": "main.f.go", "act": "copy"}),
 		json!({"ev": "change", "sf": "s1", "id": "main.f.n", "value": "on", "checked": true}),
+		json!({"ev": "input", "sf": "s1", "id": "main.f.s", "value": 0.4}),
 		json!({"ev": "action", "sf": "s1", "id": "main.f.go", "act": "other"}),
 		json!({"ev": "action", "sf": "s2", "id": "main.f.go", "act": "click"}),
 	] {
@@ -412,10 +421,11 @@ fn events_route_to_handlers_and_the_rest_reach_the_loop() {
 	assert!(matches!(&got[1], Input::Msg(Msg::Rerun, _)));
 	assert!(matches!(&got[2], Input::Msg(Msg::Copy, _)));
 	assert!(matches!(&got[3], Input::Msg(Msg::Notify(true), _)));
-	assert!(matches!(&got[4], Input::Event(Event::Action(a)) if a.act == "other"));
-	assert!(matches!(&got[5], Input::Event(_)), "another surface's event is not routed");
-	assert!(matches!(&got[6], Input::Key(k) if k.is("q")));
-	assert_eq!(got.len(), 7);
+	assert!(matches!(&got[4], Input::Msg(Msg::Input(v), Event::Input(_)) if (*v - 0.4).abs() < 1e-9));
+	assert!(matches!(&got[5], Input::Event(Event::Action(a)) if a.act == "other"));
+	assert!(matches!(&got[6], Input::Event(_)), "another surface's event is not routed");
+	assert!(matches!(&got[7], Input::Key(k) if k.is("q")));
+	assert_eq!(got.len(), 8);
 }
 
 #[test]

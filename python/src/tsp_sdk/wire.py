@@ -22,11 +22,11 @@ MAX_BLOB: Final = 16 << 20
 
 TEXT_KINDS: Final = frozenset(("text", "md", "code", "ansi", "math", "editor", "input", "shimmer", "doc", "el"))
 """Kinds whose `text` prop is primary text, updated with the `text` op."""
-PROGRAM_FEATURES: Final = ("edit", "undo", "send")
+PROGRAM_FEATURES: Final = ("edit", "undo", "send", "zeta-input")
 """Features a program may announce in its `hello`."""
 TERMINAL_FEATURES: Final = (
     "blobs", "settle", "adopt", "dock", "reduce-motion", "aside",
-    "scroll", "styles", "flow", "font", "pace", "annotate", "window", "picker-tap", "inline",
+    "scroll", "styles", "flow", "font", "pace", "annotate", "window", "picker-tap", "zeta-input", "inline",
 )  # fmt: skip
 """Features a terminal may list in its `hello` reply."""
 
@@ -45,7 +45,7 @@ KINDS: Final[tuple[Kind, ...]] = get_args(Kind)
 """Every node kind of protocol version 1, in the host's order (the hello reply's `kinds`)."""
 Font: TypeAlias = Literal["sans", "mono"]
 """A surface's base face (`o`'s `font`): `sans` for apps, `mono` (default) for terminal-like output."""
-ProgramFeature: TypeAlias = Literal["edit", "undo", "send"]
+ProgramFeature: TypeAlias = Literal["edit", "undo", "send", "zeta-input"]
 """A program feature of the `hello` query."""
 Mode: TypeAlias = Literal["inline", "screen", "flow"]
 """A surface mode."""
@@ -678,6 +678,15 @@ class ChangeEvent(Event):
 
 
 @dataclass(frozen=True, kw_only=True)
+class InputEvent(Event):
+    """A `slider` with `input=True` moved to a new value while dragged; its
+    `change` still follows on release. `value` is a number or `[lo, hi]`."""
+
+    id: str | None
+    value: Json
+
+
+@dataclass(frozen=True, kw_only=True)
 class CommentEvent(Event):
     """A comment on `doc` `id`: a new one on the selection `quote` (its first
     character at UTF-16 offset `at` of the source), or, with `comment`, the
@@ -820,6 +829,8 @@ def decode_event(raw: dict[str, Json]) -> Event:
                 item=_str(raw, "item"),
                 values=_obj(raw, "values"),
             )
+        case "input":
+            return InputEvent(**base, id=_str(raw, "id"), value=raw.get("value"))
         case "comment":
             return CommentEvent(
                 **base,

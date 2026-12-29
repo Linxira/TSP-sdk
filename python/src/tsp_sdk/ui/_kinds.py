@@ -1069,6 +1069,7 @@ def switch(
 def slider(
     value: float | tuple[float, float] | None = None,
     *,
+    input: bool | None = None,
     min: float | None = None,
     max: float | None = None,
     step: float | None = None,
@@ -1081,9 +1082,11 @@ def slider(
     **common: Unpack[CommonNoBounds],
 ) -> Node:
     """A value, or a `(lo, hi)` range, dragged along a track from `min` to
-    `max` in `step`s; a move sends `change` with the new value or pair."""
+    `max` in `step`s; a move sends `change` with the new value or pair.
+    `input=True` also sends `input` while dragging, before the release's
+    `change`."""
     own = {
-        "value": value, "min": min, "max": max, "step": step, "label": label, "unit": unit,
+        "value": value, "input": input, "min": min, "max": max, "step": step, "label": label, "unit": unit,
         "format": format, "ticks": ticks, "variant": variant, "disabled": disabled,
     }  # fmt: skip
     return make("slider", own, (), common)

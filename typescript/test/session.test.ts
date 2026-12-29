@@ -749,6 +749,31 @@ describe('input', () => {
       await session.close();
    });
 
+   test('slider input events reach their handler', async () => {
+      const { term, session } = await connected();
+      const surface = session.open();
+      const seen: { id: string; value?: unknown }[] = [];
+      surface.render([
+         ui.slider({
+            key: 's',
+            value: 0.4,
+            onInput: event => {
+               seen.push({ id: event.id, value: event.value });
+            },
+         }),
+      ]);
+      term.event({ ev: 'input', sf: 's1', id: 'main.s', value: 0.4 });
+      term.event({ ev: 'input', sf: 's1', id: 'main.s', value: [0.3, 0.7] });
+      term.event({ ev: 'action', sf: 's1', id: 'main.s', act: 'done' });
+      const next = await session.next();
+      expect(next?.type === 'event' && next.event.ev).toBe('action');
+      expect(seen).toEqual([
+         { id: 'main.s', value: 0.4 },
+         { id: 'main.s', value: [0.3, 0.7] },
+      ]);
+      await session.close();
+   });
+
    test('a handler error rejects the next read', async () => {
       const { term, session } = await connected();
       const surface = session.open();

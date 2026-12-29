@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal, TypeAlias, TypedDict
+from typing import Any, TypeAlias, TypedDict
 
 from ..wire import (
     ActionEvent,
@@ -15,6 +15,7 @@ from ..wire import (
     EditingEvent,
     Event,
     FocusEvent,
+    InputEvent,
     Json,
     RangeEvent,
     SelectEvent,
@@ -23,7 +24,7 @@ from ..wire import (
     UncommentEvent,
     UndoEvent,
 )
-from ._types import Actions, Bounds, Mark, Text, Tone, Transition
+from ._types import Actions, Bounds, Extent, Mark, Text, Tone, Transition
 
 Handler: TypeAlias = Callable[[Any], object]
 """A function run on an event routed to its node."""
@@ -67,6 +68,7 @@ class Handlers(TypedDict, total=False):
     on_activate: Callable[[ActivateEvent], object] | None
     on_range: Callable[[RangeEvent], object] | None
     on_change: Callable[[ChangeEvent], object] | None
+    on_input: Callable[[InputEvent], object] | None
     on_comment: Callable[[CommentEvent], object] | None
     on_uncomment: Callable[[UncommentEvent], object] | None
     on_editing: Callable[[EditingEvent], object] | None
@@ -92,7 +94,10 @@ class BaseProps(Handlers, total=False):
     href: str | None
     grow: float | None
     shrink: float | None
-    basis: float | Literal["content"] | None
+    basis: Extent | None
+    """The size before growing and shrinking, or `"content"` for the node's
+    own size without shrinking. Children of a wrapping row with a `"<n>ch"`
+    basis wrap by each viewer's own width."""
     transition: Transition | str | None
     """Makes the node a layout-transition container: descendants with a
     `motion_key` glide to their new boxes when a later render moves them."""
@@ -175,6 +180,7 @@ _EVENT_HANDLERS = (
     ("on_activate", "activate"),
     ("on_range", "range"),
     ("on_change", "change"),
+    ("on_input", "input"),
     ("on_comment", "comment"),
     ("on_uncomment", "uncomment"),
     ("on_editing", "editing"),
@@ -267,6 +273,8 @@ def make(
         fn = common.get(py)
         if fn is not None:
             handlers[route] = fn
+    if common.get("on_input") is not None and "input" not in props:
+        props["input"] = True
     extra = common.get("props")
     if extra:
         props.update(jsonify(extra))

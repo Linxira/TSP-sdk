@@ -1857,6 +1857,9 @@ impl<M> Slider<M> {
 	event_methods!();
 
 	props! {
+		/// Also send `input` with each new value while dragging, before the
+		/// release's `change`.
+		input(bool) = "input";
 		/// The value, or a range of two.
 		value(SliderValue) = "value";
 		/// The low end (default 0).
@@ -3173,6 +3176,14 @@ mod tests {
 	}
 
 	#[test]
+	fn slider_input_prop_and_handler() {
+		assert_eq!(wire(slider::<()>().input(true))["p"], json!({"input": true}));
+		assert_eq!(wire(slider::<u8>().on_input(|_| 1))["p"], json!({"input": true}));
+		assert_eq!(wire(slider::<u8>().input(false).on_input(|_| 0))["p"], json!({"input": false}));
+		assert_eq!(wire(slider::<u8>().on_input(|_| 0).input(false))["p"], json!({"input": false}));
+	}
+
+	#[test]
 	fn typed_values_and_escape_hatches_serialize() {
 		let c = card::<()>()
 			.head("Deploy")
@@ -3190,6 +3201,8 @@ mod tests {
 				"basis": "content", "key": 7, "future": [1]
 			}})
 		);
+		assert_eq!(wire(col::<()>().basis(Basis::Ch(60.0)))["p"], json!({"basis": "60ch"}));
+		assert_eq!(wire(col::<()>().basis(Basis::Lines(2.5)))["p"], json!({"basis": "2.5lines"}));
 	}
 
 	#[test]

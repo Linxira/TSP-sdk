@@ -10,6 +10,61 @@ for history only.
 Pre-fork history is left as it was. This file records each delta the fork took
 after the last merge it made from upstream.
 
+## `v1.0.5` (`84aa0507`, 2026-12-27) to `v1.0.7` (`e66a2e03`, 2026-12-29)
+
+The new baseline is the light-weight tag `v1.0.7` on commit
+`e66a2e03e3953996fdecf3edcadeae647b37aa78` (2026-12-29, released as Tern
+1.0.7). This delta covers every `sdk/` commit after `v1.0.5`; the fork's four
+trees were merged onto the fork layout and identity.
+
+Upstream commits in the delta, grouped by what changed:
+
+| Commit(s) | What upstream changed |
+| --------- | --------------------------------------------------------------------------------------- |
+| `ac0ba73` | `basis` accepts `"<n>ch"` and `"<n>lines"` through the same `Extent` as `min`/`max` in Go, Python, Rust and TypeScript, so a wrapping row lays out by each viewer's own width |
+| `19aadcca` | Slider `input` event (`InputEvent`, `onInput`, `input` prop, dispatch) in TypeScript and host-side slider input while dragging; the TypeScript half was already present in upstream `v1.0.5` and the fork now ports the semantic to all four SDKs |
+| `27455111`, `f5889d8f` | Upstream 1.0.6 and 1.0.7 release version bumps (not taken: the fork keeps its own names, URLs and prepares `0.1.1`) |
+
+### Ported, in all four SDKs
+
+- **`basis` in character cells and lines.** Go (`BasisCh`/`BasisLines`),
+  Python (`Extent` on `BaseProps.basis`), Rust (`Basis::Ch`/`Basis::Lines`)
+  and TypeScript (`Extent` on `CommonProps.basis`) accept `"<n>ch"` and
+  `"<n>lines"` and serialize them as written (`"60ch"`, `"2.5lines"`).
+  `"content"` and fractional bases are unchanged. Go, Rust and Python carry
+  tests; TypeScript's types and JSX/builder pass-through are covered in the
+  JSX tests.
+- **Slider `input` event.** All four SDKs accept the slider `input` prop,
+  decode `ev: "input"` (`sf`, `id`, optional `value` as a number or
+  `[lo, hi]`), expose a handler (`onInput` in TypeScript, `OnInput` in Go,
+  `on_input` in Python, `.on_input` in Rust), and route the event to its node.
+  Attaching the handler sets `input: true` when the node did not name `input`
+  itself; an explicit `input: false` is preserved. TypeScript matches
+  upstream `19aadcca`/`v1.0.7`; Go names the event `InputEvent` because
+  `tsp.Input` is already the session's input interface, and Rust exposes
+  `wire::Input` beside the session `Input` enum. Tests cover decoding, the
+  prop/handler defaults and routing in each language.
+- **Fork addition: `zeta-input` feature constants.** TypeScript already named
+  `zeta-input`; Go (`FeatureZetaInput`, `TermFeatureZetaInput`), Python
+  (`PROGRAM_FEATURES`, `TERMINAL_FEATURES`, `ProgramFeature`) and Rust
+  (`feature::ZETA_INPUT`) now name the fork's addressed-input feature beside
+  `edit`/`undo`/`send`, with focused tests.
+
+### Deferred / not taken
+
+- **Luau plugin type-file changes.** Still not ported: see the plugins scope
+  note below.
+- **Upstream release housekeeping.** The fork keeps its own names, URLs and
+  `0.1.1` manifests; no release or tag was cut from this working tree.
+
+### Fork features preserved
+
+The sync keeps the fork's TSP names, its de-branding, the `zeta-input`
+transport with key and paste events, ConPTY OSC 877 framing, input chunk
+reassembly, the local window/range semantics and Go-only `Memo`; the
+`typescript/src/input.ts` parser continues to combine the fork transport and
+chunk-reassembly state with upstream's clipboard and trailing-ESC handling.
+
 ## `9ff207ee` (upstream `a8267a4`, 2026-12-20) to `v1.0.5` (`84aa0507`, 2026-12-27)
 
 Upstream's last synced SDK content was `9ff207ee` in `stencil-hq/tern`
@@ -73,13 +128,12 @@ Upstream commits in the delta, grouped by what changed:
 ### Deferred
 
 - **Slider `input` event (`InputEvent`, `onInput`, `input` prop, dispatch).**
-  Still deferred: upstream `v1.0.5` defines it only in TypeScript (`c597706`
-  and the host-side slider input in `19aadcca`); Go, Python and Rust have no
+  Deferred at `v1.0.5`: upstream defined it only in TypeScript (`c597706`
+  and the host-side slider input in `19aadcca`); Go, Python and Rust had no
   `InputEvent`/`onInput`/`input` prop. Taking the TypeScript half alone would
   make the same source behave differently per language, and the TSP hosts
-  this fork targets do not emit `ev: "input"` today. Revisit when upstream (or
-  the host) defines it for all four SDKs; port it in one change with wire
-  types, handlers and tests together.
+  this fork targets did not emit `ev: "input"` at the time. Ported in all four
+  SDKs in the `v1.0.7` delta above.
 - **Luau plugin type-file changes.** `plugins/tern.d.luau` and the plugin
   docs grew upstream; not ported: see the plugins scope note below.
 - **Upstream release housekeeping.** The fork keeps `0.1.0` manifests and
@@ -95,10 +149,9 @@ Go's blob profile bounds, the local window/range semantics in all four SDKs,
 and Go-only `Memo` (a renderer optimization with no wire effect). The
 `typescript/src/input.ts` parser combines the fork transport/chunk-reassembly
 state with upstream's clipboard and trailing-ESC handling; `wire.ts` keeps the
-fork's `zeta-input` feature and `InputEvent` deferral while taking upstream's
-framing validation and linear chunking. Python's Windows pipe reader gained a
-brief zero-timeout grace so the new upstream `poll(0)` tests behave like the
-POSIX reader.
+fork's `zeta-input` feature while taking upstream's framing validation and
+linear chunking. Python's Windows pipe reader gained a brief zero-timeout
+grace so the new upstream `poll(0)` tests behave like the POSIX reader.
 
 ## `1744b93` (2026-12-15) to `a8267a4` (2026-12-20)
 
@@ -178,10 +231,13 @@ its host app (`app/tern-plugins/types/tern.d.luau`) during this delta.
 
 - `1744b93` (2026-12-15) — merged into `main` on 2026-12-17.
 - `a8267a4` (2026-12-20) — previous delta, on `sync/upstream-a8267a4`.
-- `v1.0.5` (`84aa0507`, 2026-12-27) — this delta, on
-  `sync/upstream-v1.0.5`; no release or tag was cut from it yet.
+- `v1.0.5` (`84aa0507`, 2026-12-27) — merged into `main` on 2026-12-27
+  (`5a69691`).
+- `v1.0.7` (`e66a2e03`, 2026-12-29) — this delta, prepared in the `0.1.1`
+  working tree; no release or tag was cut from it yet.
 
 The first formal release cut from the `a8267a4` delta is `0.1.0` (see
 [`RELEASING.md`](../RELEASING.md)). The `0.2.0` in the manifests before it was
-inherited from upstream and was never published from this repository; this
-sync keeps the `0.1.0` manifests and does not cut a release.
+inherited from upstream and was never published from this repository; the
+`v1.0.5` sync kept the `0.1.0` manifests, and the `v1.0.7` delta prepares
+`0.1.1` without cutting a release.

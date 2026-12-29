@@ -3,10 +3,13 @@ import {
    chunks,
    DEFAULT_APC,
    DEFAULT_CREDITS,
+   decodeEvent,
    decodeReply,
    encodeBlob,
    encodeMessage,
+   PROGRAM_FEATURES,
    splitMessage,
+   TERMINAL_FEATURES,
    type Param,
 } from '../src/wire.js';
 
@@ -87,5 +90,28 @@ describe('framing', () => {
          params,
          body: new TextEncoder().encode('aGk='),
       });
+   });
+});
+
+describe('events and features', () => {
+   test('input events carry slider values', () => {
+      for (const value of [0.4, [0.3, 0.7]] as const) {
+         const event = decodeEvent({ ev: 'input', sf: 's1', id: 'main.s', value });
+         expect(event.ev).toBe('input');
+         if (event.ev === 'input') {
+            expect(event.sf).toBe('s1');
+            expect(event.id).toBe('main.s');
+            expect(event.value).toEqual(value);
+         }
+      }
+      const missing = decodeEvent({ ev: 'input', sf: 's1', id: 'main.s' });
+      expect(missing.ev).toBe('input');
+      if (missing.ev === 'input') expect(missing.value).toBeUndefined();
+      expect(decodeEvent({ ev: 'input', id: 'main.s' }).ev).toBe('unknown');
+   });
+
+   test('zeta-input is advertised by both peers', () => {
+      expect(PROGRAM_FEATURES).toContain('zeta-input');
+      expect(TERMINAL_FEATURES).toContain('zeta-input');
    });
 });

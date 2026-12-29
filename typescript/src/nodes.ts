@@ -12,6 +12,7 @@ import type {
    EditEvent,
    EditingEvent,
    FocusEvent,
+   InputEvent,
    Json,
    JsonObject,
    PasteEvent,
@@ -44,6 +45,8 @@ export interface Handlers {
    /** Runs on a windowed `picker`'s `range` events. */
    readonly onRange?: Handler<RangeEvent>;
    readonly onChange?: Handler<ChangeEvent>;
+   /** Runs on a `slider`'s `input` events while it is dragged; sets `input` to `true` unless given. */
+   readonly onInput?: Handler<InputEvent>;
    readonly onComment?: Handler<CommentEvent>;
    readonly onUncomment?: Handler<UncommentEvent>;
    readonly onEditing?: Handler<EditingEvent>;
@@ -252,6 +255,9 @@ function takeHandler(handlers: Mutable<Handlers>, key: string, value: unknown): 
       case 'onChange':
          if (isHandler<ChangeEvent>(value)) handlers.onChange = value;
          return true;
+      case 'onInput':
+         if (isHandler<InputEvent>(value)) handlers.onInput = value;
+         return true;
       case 'onComment':
          if (isHandler<CommentEvent>(value)) handlers.onComment = value;
          return true;
@@ -425,6 +431,7 @@ export function createNode(
    }
    const any = Object.keys(handlers).length > 0;
    if (any) withActions(props, handlers);
+   if (handlers.onInput && props['input'] === undefined) props['input'] = true;
    const slots = slotted.map(child => String(child.props['key']));
    return new Node(kind, props, [...nodes, ...slotted], any ? handlers : undefined, slots);
 }

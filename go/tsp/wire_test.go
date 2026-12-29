@@ -72,6 +72,12 @@ func (w *countingWriter) Write(b []byte) (int, error) {
 	return n, err
 }
 
+func TestZetaInputFeatureConstants(t *testing.T) {
+	if FeatureZetaInput != "zeta-input" || TermFeatureZetaInput != "zeta-input" {
+		t.Fatalf("zeta-input features: %q %q", FeatureZetaInput, TermFeatureZetaInput)
+	}
+}
+
 func TestRefusedBlobIsNotSent(t *testing.T) {
 	ft, opts := newTerm(t)
 	out := &countingWriter{Writer: opts.Out}

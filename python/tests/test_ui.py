@@ -7,7 +7,7 @@ import pytest
 from tsp_sdk import ui
 from tsp_sdk.reconcile import View
 from tsp_sdk.ui._node import route
-from tsp_sdk.wire import decode_event
+from tsp_sdk.wire import InputEvent, decode_event
 
 
 def noop(_: object) -> None:
@@ -72,6 +72,26 @@ def test_hold_handlers_add_their_names_once() -> None:
 def test_toast_sends_its_action_and_label() -> None:
     n = ui.toast("Deleted", action="undo", label="Undo it", ttl=3000)
     assert n.to_json() == {"k": "toast", "p": {"text": "Deleted", "ttl": 3000, "action": "undo", "label": "Undo it"}}
+
+
+def test_slider_input_prop_and_handler() -> None:
+    seen: list[InputEvent] = []
+    n = ui.slider(0.4, on_input=seen.append)
+    assert n.props == {"value": 0.4, "input": True}
+    assert ui.slider(0.4, input=False, on_input=noop).props == {"value": 0.4, "input": False}
+    assert ui.slider(0.4, input=True).props == {"value": 0.4, "input": True}
+    ev = decode_event({"ev": "input", "sf": "s1", "id": "main.s", "value": [0.3, 0.7]})
+    assert isinstance(ev, InputEvent) and ev.value == [0.3, 0.7]
+    fn = route(n.handlers, ev)
+    assert fn is not None
+    fn(ev)
+    assert seen == [ev]
+
+
+def test_basis_accepts_cells_lines_and_content() -> None:
+    assert ui.col(basis="60ch").props == {"basis": "60ch"}
+    assert ui.col(basis="2.5lines").props == {"basis": "2.5lines"}
+    assert ui.col(basis="content").props == {"basis": "content"}
 
 
 def test_action_and_event_handlers_route_by_event() -> None:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import get_args
+
 import pytest
 
 from tsp_sdk import wire
@@ -134,6 +136,17 @@ def test_new_kinds_events_keep_their_payloads() -> None:
     assert isinstance(bad, wire.RangeEvent) and (bad.from_, bad.to) == (None, 2)
     crumb = wire.decode_event({"ev": "select", "id": "bc", "item": "src", "values": None})
     assert isinstance(crumb, wire.SelectEvent) and crumb.item == "src"
+
+
+def test_slider_input_events_and_zeta_feature() -> None:
+    for value in (0.4, [0.3, 0.7]):
+        ev = wire.decode_event({"ev": "input", "sf": "s1", "id": "main.s", "value": value})
+        assert isinstance(ev, wire.InputEvent)
+        assert (ev.ev, ev.sf, ev.id, ev.value) == ("input", "s1", "main.s", value)
+    missing = wire.decode_event({"ev": "input", "sf": "s1", "id": "main.s"})
+    assert isinstance(missing, wire.InputEvent) and missing.value is None
+    assert "zeta-input" in wire.PROGRAM_FEATURES and "zeta-input" in wire.TERMINAL_FEATURES
+    assert "zeta-input" in get_args(wire.ProgramFeature)
 
 
 def test_doc_events_are_typed() -> None:

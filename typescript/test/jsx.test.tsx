@@ -22,6 +22,28 @@ describe('TSX', () => {
       });
    });
 
+   test('basis accepts cells, lines and content', () => {
+      expect(json(<col basis="60ch" />)).toEqual({ k: 'col', p: { basis: '60ch' } });
+      expect(json(<col basis="2.5lines" />)).toEqual({ k: 'col', p: { basis: '2.5lines' } });
+      expect(json(<col basis="content" />)).toEqual({ k: 'col', p: { basis: 'content' } });
+   });
+
+   test('slider input handler sets input true unless given', () => {
+      const fn = (): void => {};
+      expect(json(<slider value={0.4} onInput={fn} />)).toEqual({
+         k: 'slider',
+         p: { value: 0.4, input: true },
+      });
+      expect(json(<slider value={0.4} input={false} onInput={fn} />)).toEqual({
+         k: 'slider',
+         p: { value: 0.4, input: false },
+      });
+      expect(json(<slider value={0.4} input />)).toEqual({
+         k: 'slider',
+         p: { value: 0.4, input: true },
+      });
+   });
+
    test('drag and drop props keep their wire names', () => {
       expect(json(<col drag="reorder-layer" />)).toEqual({
          k: 'col',

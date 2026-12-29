@@ -82,6 +82,9 @@ type Handlers struct {
 	OnRange func(*Range)
 	// OnChange runs when a control or prefs row changes.
 	OnChange func(*Change)
+	// OnInput runs on a slider's input events while it is dragged; sets the
+	// slider's input prop to true unless the node names it itself.
+	OnInput func(*InputEvent)
 	// OnComment runs when the user adds a doc comment or edits its note.
 	OnComment func(*Comment)
 	// OnUncomment runs when the user deletes a doc comment.
@@ -102,7 +105,7 @@ type Handlers struct {
 func (h *Handlers) empty() bool {
 	return h.OnClick == nil && h.OnDblClick == nil && len(h.OnMenu) == 0 && len(h.OnHold) == 0 && len(h.OnAction) == 0 &&
 		h.OnToggle == nil && h.OnSelect == nil && h.OnActivate == nil && h.OnRange == nil && h.OnChange == nil &&
-		h.OnComment == nil && h.OnUncomment == nil && h.OnEditing == nil &&
+		h.OnInput == nil && h.OnComment == nil && h.OnUncomment == nil && h.OnEditing == nil &&
 		h.OnFocus == nil && h.OnEdit == nil && h.OnUndo == nil && h.OnSend == nil
 }
 
@@ -120,7 +123,7 @@ func menuID(entry any) string {
 // bind returns props (normalized JSON values) with the actions the
 // handlers need added.
 func (h *Handlers) bind(props map[string]any) map[string]any {
-	if h.OnClick == nil && h.OnDblClick == nil && len(h.OnMenu) == 0 && len(h.OnHold) == 0 {
+	if h.OnClick == nil && h.OnDblClick == nil && len(h.OnMenu) == 0 && len(h.OnHold) == 0 && h.OnInput == nil {
 		return props
 	}
 	actions := map[string]any{}
@@ -141,11 +144,18 @@ func (h *Handlers) bind(props map[string]any) map[string]any {
 	}
 	addNames(actions, "menu", h.OnMenu)
 	addNames(actions, "hold", h.OnHold)
-	out := make(map[string]any, len(props)+1)
+	out := make(map[string]any, len(props)+2)
 	for k, v := range props {
 		out[k] = v
 	}
-	out["actions"] = actions
+	if len(actions) > 0 {
+		out["actions"] = actions
+	}
+	if h.OnInput != nil {
+		if _, ok := out["input"]; !ok {
+			out["input"] = true
+		}
+	}
 	return out
 }
 
@@ -214,6 +224,8 @@ func (b *bound) route(ev Event) bool {
 		return call(b.OnRange, e)
 	case *Change:
 		return call(b.OnChange, e)
+	case *InputEvent:
+		return call(b.OnInput, e)
 	case *Comment:
 		return call(b.OnComment, e)
 	case *Uncomment:

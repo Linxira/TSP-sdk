@@ -22,6 +22,15 @@ plainly, because the manifests look older than they are:
 - The new Go tag is `go/tsp/v0.1.0`, on the module path
   `github.com/Linxira-OS/TSP-sdk/go/tsp`.
 
+## Next release: `0.1.1`
+
+`0.1.1` is the next release prepared in this tree. It syncs upstream `v1.0.7`
+(`e66a2e03`, 2026-12-29): `basis` accepts `"<n>ch"` and `"<n>lines"` in all
+four SDKs, and slider `input` event parity lands in all four (TypeScript
+matching upstream `19aadcca`/`v1.0.7`; Go names the event `InputEvent` beside
+its existing `tsp.Input` session interface). The manifests are at `0.1.1`;
+no tag or GitHub Release has been cut from this working tree yet.
+
 ## Versioning
 
 `vX.Y.Z`, one version across `typescript/package.json`,
@@ -33,11 +42,11 @@ The Go module is tagged separately, at its own module path, from the same
 commit:
 
 ```sh
-git tag -a v0.1.0        -m "TSP SDK 0.1.0"
-git tag -a go/tsp/v0.1.0 -m "TSP SDK Go 0.1.0"
+git tag -a v0.1.1        -m "TSP SDK 0.1.1"
+git tag -a go/tsp/v0.1.1 -m "TSP SDK Go 0.1.1"
 ```
 
-The Go module is fetched by that tag (`go get github.com/Linxira-OS/TSP-sdk/go/tsp@v0.1.0`);
+The Go module is fetched by that tag (`go get github.com/Linxira-OS/TSP-sdk/go/tsp@v0.1.1`);
 the `-go` archive attached to the Release is informational, not what `go get`
 reads.
 
@@ -61,9 +70,9 @@ On Windows, run the other modules; CI covers the file on Linux.
 
 Parity is about semantics, not syntax: a wire behavior ported to one SDK must
 be ported to all four in the same change, or deferred and recorded in
-[`docs/sync.md`](docs/sync.md). Two standing exceptions are documented there:
-Go's `Memo` (a renderer optimization with no wire effect) and the
-TypeScript-only slider `input` event (deferred until it exists in all four).
+[`docs/sync.md`](docs/sync.md). One standing exception is documented there:
+Go's `Memo` (a renderer optimization with no wire effect). The slider `input`
+event is now implemented in all four SDKs.
 
 ## What a release contains
 
@@ -79,23 +88,24 @@ Only the `release` job gets `contents: write`; the test jobs are read-only and
 no registry tokens exist in the workflow. Release notes come from
 `docs/release-notes/<version>.md` when present, else GitHub's generated notes.
 
-## Owner commands (after review)
+## Owner commands for `0.1.1` (after review)
 
-The work lands on `sync/upstream-a8267a4`; nothing is pushed or tagged here.
+The `0.1.1` changes are in the working tree on `main`; nothing is pushed or
+tagged here. Review and commit them through the usual PR path, then tag that
+commit.
 
 ```sh
-# 1. Review and merge the sync branch through the usual PR path.
-git checkout main && git pull --ff-only
-git merge --no-ff sync/upstream-a8267a4
+# 1. Review and commit the 0.1.1 changes on main (or merge them through the usual PR path).
+git checkout main
 
 # 2. Tag the release commit (both tags, same commit).
-git tag -a v0.1.0        -m "TSP SDK 0.1.0"
-git tag -a go/tsp/v0.1.0 -m "TSP SDK Go 0.1.0"
+git tag -a v0.1.1        -m "TSP SDK 0.1.1"
+git tag -a go/tsp/v0.1.1 -m "TSP SDK Go 0.1.1"
 
 # 3. Push the branch and both tags. Pushing the tags is what starts the release.
 git push origin main
-git push origin v0.1.0 go/tsp/v0.1.0
+git push origin v0.1.1 go/tsp/v0.1.1
 
 # Dry run instead of a tag push:
-#   gh workflow run release.yml -f tag=v0.1.0 -f dry_run=true
+#   gh workflow run release.yml -f tag=v0.1.1 -f dry_run=true
 ```

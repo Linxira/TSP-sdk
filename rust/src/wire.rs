@@ -285,6 +285,9 @@ pub mod feature {
 	pub const UNDO: &str = "undo";
 	/// Program: submits text from `send` events.
 	pub const SEND: &str = "send";
+	/// Program/terminal: addressed surface input (`key` and `paste` events)
+	/// when both peers advertise it.
+	pub const ZETA_INPUT: &str = "zeta-input";
 
 	/// Terminal: the `b` verb and the `blobs` query.
 	pub const BLOBS: &str = "blobs";
@@ -1336,6 +1339,19 @@ event_struct!(
 );
 
 event_struct!(
+	/// `input`: a `slider` with `input: true` moved to a new value while
+	/// dragged; its `change` still follows on release.
+	Input {
+		/// The surface.
+		sf: Option<String>,
+		/// The slider.
+		id: String,
+		/// The number, or `[lo, hi]` for a range.
+		value: Value,
+	}
+);
+
+event_struct!(
 	/// `comment`: a new `doc` comment on the selection `quote`, or, with
 	/// `comment`, the edited note of that existing comment.
 	Comment {
@@ -1488,6 +1504,8 @@ pub enum Event {
 	Action(Action),
 	/// `change`.
 	Change(Change),
+	/// `input`.
+	Input(Input),
 	/// `comment`.
 	Comment(Comment),
 	/// `uncomment`.
@@ -1532,6 +1550,7 @@ impl Event {
 			"range" => typed(map).map_or_else(Self::Unknown, Self::Range),
 			"action" => typed(map).map_or_else(Self::Unknown, Self::Action),
 			"change" => typed(map).map_or_else(Self::Unknown, Self::Change),
+			"input" => typed(map).map_or_else(Self::Unknown, Self::Input),
 			"comment" => typed(map).map_or_else(Self::Unknown, Self::Comment),
 			"uncomment" => typed(map).map_or_else(Self::Unknown, Self::Uncomment),
 			"editing" => typed(map).map_or_else(Self::Unknown, Self::Editing),
@@ -1560,6 +1579,7 @@ impl Event {
 			Self::Range(e) => &e.raw,
 			Self::Action(e) => &e.raw,
 			Self::Change(e) => &e.raw,
+			Self::Input(e) => &e.raw,
 			Self::Comment(e) => &e.raw,
 			Self::Uncomment(e) => &e.raw,
 			Self::Editing(e) => &e.raw,
@@ -1658,6 +1678,27 @@ mod tests {
 			panic!("not a change");
 		};
 		assert_eq!((c.item.as_deref(), c.on), (Some("db"), Some(false)));
+	}
+
+	#[test]
+	fn input_events_carry_slider_values() {
+		for value in [json!(0.4), json!([0.3, 0.7])] {
+			let Event::Input(i) = decode(json!({"ev": "input", "sf": "s1", "id": "main.s", "value": value}))
+			else {
+				panic!("not an input");
+			};
+			assert_eq!((i.id.as_str(), i.sf.as_deref()), ("main.s", Some("s1")));
+			assert_eq!(Some(&i.value), i.raw.get("value"));
+		}
+		let Event::Input(i) = decode(json!({"ev": "input", "sf": "s1", "id": "main.s"})) else {
+			panic!("not an input");
+		};
+		assert!(i.value.is_null());
+	}
+
+	#[test]
+	fn zeta_input_feature_name() {
+		assert_eq!(crate::wire::feature::ZETA_INPUT, "zeta-input");
 	}
 
 	#[test]

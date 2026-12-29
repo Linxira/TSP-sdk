@@ -282,6 +282,15 @@ func TestEventsCarryNewKindsPayloads(t *testing.T) {
 	if e := decode(`{"ev":"change","id":"d","text":"# A"}`).(*Change); e.Text != "# A" || e.Value != nil {
 		t.Errorf("doc change %+v", e)
 	}
+	if e := decode(`{"ev":"input","sf":"s1","id":"s","value":0.4}`).(*InputEvent); e.Value != 0.4 || e.ID != "s" || e.Target() != "s" || e.Surface() != "s1" {
+		t.Errorf("slider input %+v", e)
+	}
+	if e := decode(`{"ev":"input","id":"s","value":[0.3,0.7]}`).(*InputEvent); len(e.Value.([]any)) != 2 {
+		t.Errorf("range input %+v", e)
+	}
+	if e := decode(`{"ev":"input","id":"s"}`).(*InputEvent); e.Value != nil {
+		t.Errorf("input without value %+v", e)
+	}
 	if e := decode(`{"ev":"comment","id":"d","quote":"A","at":2,"note":"why?"}`).(*Comment); e.Quote != "A" || e.At == nil || *e.At != 2 || e.Note != "why?" || e.Comment != "" {
 		t.Errorf("doc comment %+v", e)
 	}
@@ -729,12 +738,27 @@ func TestListenFalseSendsAtOnce(t *testing.T) {
 	}
 }
 
+func TestInputHandlerSetsInputUnlessGiven(t *testing.T) {
+	h := Handlers{OnInput: func(*InputEvent) {}}
+	if got := h.bind(map[string]any{"key": "s"}); got["input"] != true {
+		t.Errorf("default input: %v", got)
+	} else if _, ok := got["actions"]; ok {
+		t.Errorf("input handler added actions: %v", got)
+	}
+	if got := h.bind(map[string]any{"key": "s", "input": false}); got["input"] != false {
+		t.Errorf("explicit input false: %v", got)
+	}
+	if got := h.bind(map[string]any{"key": "s", "input": true}); got["input"] != true {
+		t.Errorf("explicit input true: %v", got)
+	}
+}
+
 func TestHandlersRouteEvents(t *testing.T) {
 	ft, opts := newTerm(t)
 	s := connect(t, ft, opts)
 	sf, _ := s.Open(SurfaceOptions{})
 	ft.expect(VerbOpen)
-	var clicks, menus, holds, changes, ranges int
+	var clicks, menus, holds, changes, ranges, inputs int
 	button := Node{Kind: KindEl, Props: map[string]any{"tag": "button", "text": "Go"}, Handlers: Handlers{
 		OnClick: func(a *Action) { clicks++ },
 		OnMenu:  map[string]func(*Action){"sort=name": func(a *Action) { menus++ }},
@@ -750,7 +774,14 @@ func TestHandlersRouteEvents(t *testing.T) {
 			}
 		},
 	}}
-	if err := sf.Render(View{Main: Nodes{button, box, picker}}); err != nil {
+	slider := Node{Kind: KindSlider, Props: map[string]any{"key": "s"}, Handlers: Handlers{
+		OnInput: func(i *InputEvent) {
+			if i.ID == "main.s" && i.Value == 0.4 {
+				inputs++
+			}
+		},
+	}}
+	if err := sf.Render(View{Main: Nodes{button, box, picker, slider}}); err != nil {
 		t.Fatal(err)
 	}
 	f := ft.expect(VerbFrame)
@@ -759,11 +790,16 @@ func TestHandlersRouteEvents(t *testing.T) {
 	if !jsonEqual(gotActions, map[string]any{"click": "click", "menu": []any{"sort=name"}, "hold": []any{"copy"}}) {
 		t.Fatalf("actions %v", gotActions)
 	}
+	gotSlider := add["c"].([]any)[3].(map[string]any)["p"].(map[string]any)
+	if gotSlider["input"] != true {
+		t.Fatalf("slider input prop %v", gotSlider)
+	}
 	ft.event(`{"ev":"action","sf":"s1","id":"main.0","act":"click"}`)
 	ft.event(`{"ev":"action","sf":"s1","id":"main.0","act":"sort","value":"name"}`)
 	ft.event(`{"ev":"action","sf":"s1","id":"main.0","act":"copy"}`)
 	ft.event(`{"ev":"change","sf":"s1","id":"main.box","value":"on","checked":true}`)
 	ft.event(`{"ev":"range","sf":"s1","id":"main.p","from":10,"to":20}`)
+	ft.event(`{"ev":"input","sf":"s1","id":"main.s","value":0.4}`)
 	ft.event(`{"ev":"action","sf":"s1","id":"main.0","act":"other"}`)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
@@ -774,8 +810,8 @@ func TestHandlersRouteEvents(t *testing.T) {
 	if a, ok := in.(*Action); !ok || a.Act != "other" {
 		t.Fatalf("unhandled input %#v", in)
 	}
-	if clicks != 1 || menus != 1 || holds != 1 || changes != 1 || ranges != 1 {
-		t.Fatalf("clicks %d menus %d holds %d changes %d ranges %d", clicks, menus, holds, changes, ranges)
+	if clicks != 1 || menus != 1 || holds != 1 || changes != 1 || ranges != 1 || inputs != 1 {
+		t.Fatalf("clicks %d menus %d holds %d changes %d ranges %d inputs %d", clicks, menus, holds, changes, ranges, inputs)
 	}
 	ft.send("q\x1b[A")
 	in, err = s.Next(ctx)

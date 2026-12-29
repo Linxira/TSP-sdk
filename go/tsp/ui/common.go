@@ -49,7 +49,7 @@ type Common struct {
 	Grow float64 `json:"grow,omitzero"`
 	// Shrink is the flex shrink inside a row or col (default 1).
 	Shrink *float64 `json:"shrink,omitzero"`
-	// Basis is the flex basis: a fraction of the parent, or BasisContent.
+	// Basis is the flex basis: BasisFrac, BasisCh, BasisLines or BasisContent.
 	Basis Basis `json:"basis,omitzero"`
 	// Transition makes the node a layout-transition container: descendants
 	// with a MotionKey glide to their new boxes when a later render moves them.
@@ -96,6 +96,9 @@ type Common struct {
 	OnRange func(*tsp.Range) `json:"-"`
 	// OnChange runs when a control or prefs row changes.
 	OnChange func(*tsp.Change) `json:"-"`
+	// OnInput runs on a slider's input events while it is dragged; sets the
+	// slider's input prop to true unless the node names it itself.
+	OnInput func(*tsp.InputEvent) `json:"-"`
 	// OnComment runs when the user adds a doc comment or edits its note.
 	OnComment func(*tsp.Comment) `json:"-"`
 	// OnUncomment runs when the user deletes a doc comment.
@@ -147,6 +150,7 @@ type CommonWithoutTitle struct {
 	OnActivate  func(*tsp.Activate)          `json:"-"`
 	OnRange     func(*tsp.Range)             `json:"-"`
 	OnChange    func(*tsp.Change)            `json:"-"`
+	OnInput     func(*tsp.InputEvent)        `json:"-"`
 	OnComment   func(*tsp.Comment)           `json:"-"`
 	OnUncomment func(*tsp.Uncomment)         `json:"-"`
 	OnEditing   func(*tsp.Editing)           `json:"-"`
@@ -160,7 +164,7 @@ func (c CommonWithoutTitle) common() Common {
 	return Common{
 		Props: c.Props, OnClick: c.OnClick, OnDblClick: c.OnDblClick,
 		OnMenu: c.OnMenu, OnHold: c.OnHold, OnAction: c.OnAction, OnToggle: c.OnToggle,
-		OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange,
+		OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange, OnInput: c.OnInput,
 		OnComment: c.OnComment, OnUncomment: c.OnUncomment, OnEditing: c.OnEditing,
 		OnFocus: c.OnFocus, OnEdit: c.OnEdit, OnUndo: c.OnUndo, OnSend: c.OnSend,
 	}
@@ -200,6 +204,7 @@ type CommonWithoutMax struct {
 	OnActivate  func(*tsp.Activate)          `json:"-"`
 	OnRange     func(*tsp.Range)             `json:"-"`
 	OnChange    func(*tsp.Change)            `json:"-"`
+	OnInput     func(*tsp.InputEvent)        `json:"-"`
 	OnComment   func(*tsp.Comment)           `json:"-"`
 	OnUncomment func(*tsp.Uncomment)         `json:"-"`
 	OnEditing   func(*tsp.Editing)           `json:"-"`
@@ -213,7 +218,7 @@ func (c CommonWithoutMax) common() Common {
 	return Common{
 		Props: c.Props, OnClick: c.OnClick, OnDblClick: c.OnDblClick,
 		OnMenu: c.OnMenu, OnHold: c.OnHold, OnAction: c.OnAction, OnToggle: c.OnToggle,
-		OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange,
+		OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange, OnInput: c.OnInput,
 		OnComment: c.OnComment, OnUncomment: c.OnUncomment, OnEditing: c.OnEditing,
 		OnFocus: c.OnFocus, OnEdit: c.OnEdit, OnUndo: c.OnUndo, OnSend: c.OnSend,
 	}
@@ -253,6 +258,7 @@ type PickerCommon struct {
 	OnActivate  func(*tsp.Activate)          `json:"-"`
 	OnRange     func(*tsp.Range)             `json:"-"`
 	OnChange    func(*tsp.Change)            `json:"-"`
+	OnInput     func(*tsp.InputEvent)        `json:"-"`
 	OnComment   func(*tsp.Comment)           `json:"-"`
 	OnUncomment func(*tsp.Uncomment)         `json:"-"`
 	OnEditing   func(*tsp.Editing)           `json:"-"`
@@ -266,7 +272,7 @@ func (c PickerCommon) common() Common {
 	return Common{
 		Props: c.Props, OnClick: c.OnClick, OnDblClick: c.OnDblClick,
 		OnMenu: c.OnMenu, OnHold: c.OnHold, OnAction: c.OnAction, OnToggle: c.OnToggle,
-		OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange,
+		OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange, OnInput: c.OnInput,
 		OnComment: c.OnComment, OnUncomment: c.OnUncomment, OnEditing: c.OnEditing,
 		OnFocus: c.OnFocus, OnEdit: c.OnEdit, OnUndo: c.OnUndo, OnSend: c.OnSend,
 	}
@@ -305,6 +311,7 @@ type CommonWithoutActions struct {
 	OnActivate  func(*tsp.Activate)          `json:"-"`
 	OnRange     func(*tsp.Range)             `json:"-"`
 	OnChange    func(*tsp.Change)            `json:"-"`
+	OnInput     func(*tsp.InputEvent)        `json:"-"`
 	OnComment   func(*tsp.Comment)           `json:"-"`
 	OnUncomment func(*tsp.Uncomment)         `json:"-"`
 	OnEditing   func(*tsp.Editing)           `json:"-"`
@@ -317,7 +324,7 @@ type CommonWithoutActions struct {
 func (c CommonWithoutActions) common() Common {
 	return Common{
 		Props: c.Props, OnAction: c.OnAction, OnToggle: c.OnToggle,
-		OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange,
+		OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange, OnInput: c.OnInput,
 		OnComment: c.OnComment, OnUncomment: c.OnUncomment, OnEditing: c.OnEditing,
 		OnFocus: c.OnFocus, OnEdit: c.OnEdit, OnUndo: c.OnUndo, OnSend: c.OnSend,
 	}
@@ -341,7 +348,7 @@ func (c Common) common() Common { return c }
 func (c Common) handlers() tsp.Handlers {
 	return tsp.Handlers{
 		OnClick: c.OnClick, OnDblClick: c.OnDblClick, OnMenu: c.OnMenu, OnHold: c.OnHold, OnAction: c.OnAction,
-		OnToggle: c.OnToggle, OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange,
+		OnToggle: c.OnToggle, OnSelect: c.OnSelect, OnActivate: c.OnActivate, OnRange: c.OnRange, OnChange: c.OnChange, OnInput: c.OnInput,
 		OnComment: c.OnComment, OnUncomment: c.OnUncomment, OnEditing: c.OnEditing,
 		OnFocus: c.OnFocus, OnEdit: c.OnEdit, OnUndo: c.OnUndo, OnSend: c.OnSend,
 	}
@@ -604,12 +611,19 @@ type Bounds struct {
 	H Extent `json:"h,omitzero"`
 }
 
-// Basis is a flex basis: a fraction of the parent or the node's content
-// size. Its zero value is absent.
+// Basis is a flex basis: a fraction of the parent, character cells, text
+// lines or the node's content size. Its zero value is absent.
 type Basis struct{ v any }
 
 // BasisFrac is a fraction of the parent (0.5 is half).
 func BasisFrac(f float64) Basis { return Basis{f} }
+
+// BasisCh is n character cells. Children of a wrapping row with one wrap by
+// each viewer's own width.
+func BasisCh(n float64) Basis { return Basis(Ch(n)) }
+
+// BasisLines is n text lines.
+func BasisLines(n float64) Basis { return Basis(Lines(n)) }
 
 // BasisContent keeps the node's own size without shrinking.
 var BasisContent = Basis{"content"}
@@ -617,7 +631,7 @@ var BasisContent = Basis{"content"}
 // IsZero reports whether b is absent.
 func (b Basis) IsZero() bool { return b.v == nil }
 
-// MarshalJSON writes a number or "content".
+// MarshalJSON writes a number, "<n>ch", "<n>lines" or "content".
 func (b Basis) MarshalJSON() ([]byte, error) { return tsp.Marshal(b.v) }
 
 // Gap is the space between children, and a spacer's height.
