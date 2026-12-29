@@ -24,6 +24,15 @@ func Nodes(els ...tsp.Element) tsp.Nodes { return els }
 
 // Common holds the props every node takes and the node's event handlers.
 type Common struct {
+	// CloseAction names the host dialog close control's action.
+	CloseAction string `json:"closeAction,omitzero"`
+	// JobID, Description, Artifact, Expanded and Project carry the waiting
+	// sequence facts (zeta.waiting / zeta.waiting.item) on a card or row.
+	JobID       string `json:"jobId,omitzero"`
+	Description string `json:"description,omitzero"`
+	Artifact    string `json:"artifact,omitzero"`
+	Expanded    *bool  `json:"expanded,omitzero"`
+	Project     string `json:"project,omitzero"`
 	// Key is the node's identity among its siblings; its id derives from it.
 	Key string `json:"key,omitzero"`
 	// Role is a name of yours, data-role for stylesheets.
@@ -118,18 +127,24 @@ type Common struct {
 // CommonWithoutTitle holds common props for Tool and Prefs, whose Title is
 // content rather than a tooltip. The conflicting common prop is not exposed.
 type CommonWithoutTitle struct {
-	Key       string    `json:"key,omitzero"`
-	Role      string    `json:"role,omitzero"`
-	Tone      Tone      `json:"tone,omitzero"`
-	Hidden    bool      `json:"hidden,omitzero"`
-	Mark      Mark      `json:"mark,omitzero"`
-	Actions   *Actions  `json:"actions,omitzero"`
-	Hovercard Hovercard `json:"hovercard,omitzero"`
-	Aria      string    `json:"aria,omitzero"`
-	Href      string    `json:"href,omitzero"`
-	Grow      float64   `json:"grow,omitzero"`
-	Shrink    *float64  `json:"shrink,omitzero"`
-	Basis     Basis     `json:"basis,omitzero"`
+	CloseAction string    `json:"closeAction,omitzero"`
+	JobID       string    `json:"jobId,omitzero"`
+	Description string    `json:"description,omitzero"`
+	Artifact    string    `json:"artifact,omitzero"`
+	Expanded    *bool     `json:"expanded,omitzero"`
+	Project     string    `json:"project,omitzero"`
+	Key         string    `json:"key,omitzero"`
+	Role        string    `json:"role,omitzero"`
+	Tone        Tone      `json:"tone,omitzero"`
+	Hidden      bool      `json:"hidden,omitzero"`
+	Mark        Mark      `json:"mark,omitzero"`
+	Actions     *Actions  `json:"actions,omitzero"`
+	Hovercard   Hovercard `json:"hovercard,omitzero"`
+	Aria        string    `json:"aria,omitzero"`
+	Href        string    `json:"href,omitzero"`
+	Grow        float64   `json:"grow,omitzero"`
+	Shrink      *float64  `json:"shrink,omitzero"`
+	Basis       Basis     `json:"basis,omitzero"`
 
 	Transition   Transition `json:"transition,omitzero"`
 	TransitionMs *float64   `json:"transitionMs,omitzero"`
@@ -172,19 +187,25 @@ func (c CommonWithoutTitle) common() Common {
 
 // CommonWithoutMax holds common props for List, whose Max is a height cap.
 type CommonWithoutMax struct {
-	Key       string    `json:"key,omitzero"`
-	Role      string    `json:"role,omitzero"`
-	Tone      Tone      `json:"tone,omitzero"`
-	Hidden    bool      `json:"hidden,omitzero"`
-	Mark      Mark      `json:"mark,omitzero"`
-	Actions   *Actions  `json:"actions,omitzero"`
-	Title     string    `json:"title,omitzero"`
-	Hovercard Hovercard `json:"hovercard,omitzero"`
-	Aria      string    `json:"aria,omitzero"`
-	Href      string    `json:"href,omitzero"`
-	Grow      float64   `json:"grow,omitzero"`
-	Shrink    *float64  `json:"shrink,omitzero"`
-	Basis     Basis     `json:"basis,omitzero"`
+	CloseAction string    `json:"closeAction,omitzero"`
+	JobID       string    `json:"jobId,omitzero"`
+	Description string    `json:"description,omitzero"`
+	Artifact    string    `json:"artifact,omitzero"`
+	Expanded    *bool     `json:"expanded,omitzero"`
+	Project     string    `json:"project,omitzero"`
+	Key         string    `json:"key,omitzero"`
+	Role        string    `json:"role,omitzero"`
+	Tone        Tone      `json:"tone,omitzero"`
+	Hidden      bool      `json:"hidden,omitzero"`
+	Mark        Mark      `json:"mark,omitzero"`
+	Actions     *Actions  `json:"actions,omitzero"`
+	Title       string    `json:"title,omitzero"`
+	Hovercard   Hovercard `json:"hovercard,omitzero"`
+	Aria        string    `json:"aria,omitzero"`
+	Href        string    `json:"href,omitzero"`
+	Grow        float64   `json:"grow,omitzero"`
+	Shrink      *float64  `json:"shrink,omitzero"`
+	Basis       Basis     `json:"basis,omitzero"`
 
 	Transition   Transition `json:"transition,omitzero"`
 	TransitionMs *float64   `json:"transitionMs,omitzero"`
@@ -227,17 +248,23 @@ func (c CommonWithoutMax) common() Common {
 // PickerCommon holds common props for Picker, whose Title and Actions are
 // the heading and action bar rather than a tooltip and pointer gestures.
 type PickerCommon struct {
-	Key       string    `json:"key,omitzero"`
-	Role      string    `json:"role,omitzero"`
-	Tone      Tone      `json:"tone,omitzero"`
-	Hidden    bool      `json:"hidden,omitzero"`
-	Mark      Mark      `json:"mark,omitzero"`
-	Hovercard Hovercard `json:"hovercard,omitzero"`
-	Aria      string    `json:"aria,omitzero"`
-	Href      string    `json:"href,omitzero"`
-	Grow      float64   `json:"grow,omitzero"`
-	Shrink    *float64  `json:"shrink,omitzero"`
-	Basis     Basis     `json:"basis,omitzero"`
+	CloseAction string    `json:"closeAction,omitzero"`
+	JobID       string    `json:"jobId,omitzero"`
+	Description string    `json:"description,omitzero"`
+	Artifact    string    `json:"artifact,omitzero"`
+	Expanded    *bool     `json:"expanded,omitzero"`
+	Project     string    `json:"project,omitzero"`
+	Key         string    `json:"key,omitzero"`
+	Role        string    `json:"role,omitzero"`
+	Tone        Tone      `json:"tone,omitzero"`
+	Hidden      bool      `json:"hidden,omitzero"`
+	Mark        Mark      `json:"mark,omitzero"`
+	Hovercard   Hovercard `json:"hovercard,omitzero"`
+	Aria        string    `json:"aria,omitzero"`
+	Href        string    `json:"href,omitzero"`
+	Grow        float64   `json:"grow,omitzero"`
+	Shrink      *float64  `json:"shrink,omitzero"`
+	Basis       Basis     `json:"basis,omitzero"`
 
 	Transition   Transition `json:"transition,omitzero"`
 	TransitionMs *float64   `json:"transitionMs,omitzero"`
@@ -283,18 +310,24 @@ func (c PickerCommon) common() Common {
 // common prop and the handlers that set it (OnClick, OnDblClick, OnMenu, OnHold)
 // are not exposed; OnAction handles the buttons.
 type CommonWithoutActions struct {
-	Key       string    `json:"key,omitzero"`
-	Role      string    `json:"role,omitzero"`
-	Tone      Tone      `json:"tone,omitzero"`
-	Hidden    bool      `json:"hidden,omitzero"`
-	Mark      Mark      `json:"mark,omitzero"`
-	Title     string    `json:"title,omitzero"`
-	Hovercard Hovercard `json:"hovercard,omitzero"`
-	Aria      string    `json:"aria,omitzero"`
-	Href      string    `json:"href,omitzero"`
-	Grow      float64   `json:"grow,omitzero"`
-	Shrink    *float64  `json:"shrink,omitzero"`
-	Basis     Basis     `json:"basis,omitzero"`
+	CloseAction string    `json:"closeAction,omitzero"`
+	JobID       string    `json:"jobId,omitzero"`
+	Description string    `json:"description,omitzero"`
+	Artifact    string    `json:"artifact,omitzero"`
+	Expanded    *bool     `json:"expanded,omitzero"`
+	Project     string    `json:"project,omitzero"`
+	Key         string    `json:"key,omitzero"`
+	Role        string    `json:"role,omitzero"`
+	Tone        Tone      `json:"tone,omitzero"`
+	Hidden      bool      `json:"hidden,omitzero"`
+	Mark        Mark      `json:"mark,omitzero"`
+	Title       string    `json:"title,omitzero"`
+	Hovercard   Hovercard `json:"hovercard,omitzero"`
+	Aria        string    `json:"aria,omitzero"`
+	Href        string    `json:"href,omitzero"`
+	Grow        float64   `json:"grow,omitzero"`
+	Shrink      *float64  `json:"shrink,omitzero"`
+	Basis       Basis     `json:"basis,omitzero"`
 
 	Transition   Transition `json:"transition,omitzero"`
 	TransitionMs *float64   `json:"transitionMs,omitzero"`
@@ -403,6 +436,16 @@ type Actions struct {
 	// the composer. While a modal Overlay shows, only its own nodes get it;
 	// a press on its backdrop runs the Overlay's.
 	Outside string `json:"outside,omitzero"`
+	// Swipe is what throwing the node runs per side.
+	Swipe *SwipeActions `json:"swipe,omitzero"`
+}
+
+// SwipeActions are what throwing a node toward each side runs.
+type SwipeActions struct {
+	Left  string `json:"left,omitzero"`
+	Right string `json:"right,omitzero"`
+	Up    string `json:"up,omitzero"`
+	Down  string `json:"down,omitzero"`
 }
 
 // Build makes a node of kind from props, a struct of json-tagged fields

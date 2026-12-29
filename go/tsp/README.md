@@ -153,6 +153,15 @@ values, without tracking radio changes. Outside a TSP host it asks on the comman
    `End`, `ui.Section` `HeadNode`, `ui.Overlay` `End` and `Foot`, `ui.Rule`
    `End` and `ui.Message` `Avatar` become the children keyed `head`, `end`,
    `foot` and `avatar`, and the prop is that child's id (`main.<card>.end`).
+
+   Time-aware props keep the host's calculations honest: `ui.Elapsed` carries
+   `Age` (negative counts down), `Since` (absolute epoch ms, preferred for a
+   rebuilt/expanded timer), `Stopped` and `Format`; `ui.Section.Took` is a
+   finished thinking duration; `ui.Tool` carries `At`, `Age`, `Took` and
+   `Changes`; `ui.Agent` carries live `Stats`/`Tool` ages and `Open`/`Reveal`.
+   `ui.Common` also exposes the waiting-sequence props (`JobID`, `Description`,
+   `Artifact`, `Expanded`, `Project`, `CloseAction`) and `Col`/`Row` carry the
+   tray/tape fields used by Zeta Terminal.
 4. **Reconcile.** `Reconciler.Diff(view)` returns the ops from the last
    view with ids derived from keys (`main.<key or index>…`), exactly as
    The host's plugin worker; two siblings with one id return a

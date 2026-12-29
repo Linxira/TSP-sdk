@@ -17,6 +17,8 @@ type Text struct {
 	Lines int `json:"lines,omitzero"`
 	// Measure "prose" caps the line length at 80 cells.
 	Measure string `json:"measure,omitzero"`
+	// Spend is a cost text's paid/subscription breakdown.
+	Spend *Spend `json:"spend,omitzero"`
 	// Cite is how cited spans look (default CiteChip).
 	Cite CiteStyle `json:"cite,omitzero"`
 	// Sources draws the numbered sources list under the text (default true
@@ -26,6 +28,12 @@ type Text struct {
 
 // MeasureProse caps a text's line length for readable paragraphs.
 const MeasureProse = "prose"
+
+// Spend is a cost text's plan breakdown: dollars paid and subscription use.
+type Spend struct {
+	Paid         float64 `json:"paid"`
+	Subscription float64 `json:"subscription"`
+}
 
 // CiteStyle is how a text's cited spans look.
 type CiteStyle string
@@ -141,6 +149,8 @@ type Code struct {
 	// outside folds and a bracket over the lines in view. A click or drag on
 	// it scrolls there.
 	Overview bool `json:"overview,omitzero"`
+	// Preview clamps to the first n drawn lines under a "N more lines" button.
+	Preview Preview `json:"preview,omitzero"`
 }
 
 // CodeFold is a run of lines a code block draws as one row until opened.

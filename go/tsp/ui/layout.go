@@ -13,6 +13,40 @@ type Col struct {
 	Justify Justify `json:"justify,omitzero"`
 	// Wrap adds class wrap.
 	Wrap bool `json:"wrap,omitzero"`
+	// Folded folds a dock composer to its compact row.
+	Folded bool `json:"folded,omitzero"`
+	// At is a transcript block's start time in the program's own ms clock.
+	At *float64 `json:"at,omitzero"`
+	// Focus bumps to move keyboard focus into the tray.
+	Focus *int `json:"focus,omitzero"`
+	// Peek is the tray card ref its zeta.tray.peek child belongs to.
+	Peek string `json:"peek,omitzero"`
+	// Main is the main agent's state on omp.tray.
+	Main string `json:"main,omitzero"`
+	// Quiet keeps a finished-only tray out of sight until asked for.
+	Quiet bool `json:"quiet,omitzero"`
+	// Item is what a tray card stands for.
+	Item string `json:"item,omitzero"`
+	// Ref is the tray item's id.
+	Ref string `json:"ref,omitzero"`
+	// Status is a tray card's state.
+	Status string `json:"status,omitzero"`
+	// Waiting marks a running agent card waiting on its own work.
+	Waiting bool `json:"waiting,omitzero"`
+	// Acted is the tray card's last-operation epoch ms.
+	Acted *float64 `json:"acted,omitzero"`
+	// Look false hides the tray card's closer look.
+	Look *bool `json:"look,omitzero"`
+	// Kind is what a fleet receipt finished.
+	Kind string `json:"kind,omitzero"`
+	// Start is the tape's epoch-ms axis origin.
+	Start *float64 `json:"start,omitzero"`
+	// Now is the tape's live-edge epoch ms.
+	Now *float64 `json:"now,omitzero"`
+	// Follow makes the tape cursor follow the live edge.
+	Follow bool `json:"follow,omitzero"`
+	// Name is a tape lane's name.
+	Name string `json:"name,omitzero"`
 	// Children are drawn in order.
 	Children []tsp.Element `json:"-"`
 }
@@ -31,6 +65,19 @@ type Row struct {
 	Justify Justify `json:"justify,omitzero"`
 	// Wrap lets children flow onto more lines.
 	Wrap bool `json:"wrap,omitzero"`
+	// State is a tray event, agent tail or tape span's state.
+	State string `json:"state,omitzero"`
+	// Ref is a finished-agent or addressed-agent id.
+	Ref string `json:"ref,omitzero"`
+	// Status is a tray/finished item's status.
+	Status string `json:"status,omitzero"`
+	// T0 and T1 are a tape span's epoch-ms bounds; T1 is absent while open.
+	T0 *float64 `json:"t0,omitzero"`
+	T1 *float64 `json:"t1,omitzero"`
+	// Label is a tape span's short sentence.
+	Label string `json:"label,omitzero"`
+	// Target is a tape span's target.
+	Target string `json:"target,omitzero"`
 	// Children are drawn in order.
 	Children []tsp.Element `json:"-"`
 }
@@ -66,6 +113,10 @@ type Card struct {
 	Inset bool `json:"inset,omitzero"`
 	// Variant "bare" drops the ring, fill and rounding.
 	Variant string `json:"variant,omitzero"`
+	// Kind is a composer chip's attachment kind (image, video, paste).
+	Kind string `json:"kind,omitzero"`
+	// Expansion is a pasted-text chip's full text.
+	Expansion string `json:"expansion,omitzero"`
 	// Children are placed by the card.
 	Children []tsp.Element `json:"-"`
 }
@@ -106,6 +157,8 @@ type Section struct {
 	Collapsible bool `json:"collapsible,omitzero"`
 	// Collapsed is the starting fold state (needs Collapsible).
 	Collapsed bool `json:"collapsed,omitzero"`
+	// Took is a finished thinking section's duration in ms.
+	Took *float64 `json:"took,omitzero"`
 	// Children are placed by the section.
 	Children []tsp.Element `json:"-"`
 }

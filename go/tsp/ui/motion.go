@@ -63,6 +63,9 @@ type Elapsed struct {
 	Common
 	// Age is the milliseconds already elapsed; negative counts down.
 	Age float64 `json:"age,omitzero"`
+	// Since is an absolute epoch-ms timestamp to measure the age from; it
+	// keeps a replayed/expanded timer from restarting at mount.
+	Since *float64 `json:"since,omitzero"`
 	// Stopped freezes the display at this many ms.
 	Stopped *float64 `json:"stopped,omitzero"`
 	// Format is short (default) or clock.

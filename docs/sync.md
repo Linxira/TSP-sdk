@@ -1,5 +1,9 @@
 # Upstream sync record
 
+> Historical record for the four-language `main` line. The `go-only` branch
+> maintains only `go/tsp/`; the TypeScript, Python and Rust trees are paused
+> there and remain available on `main`.
+
 The Linxira-OS TSP SDK is a fork of the Terminal Surface Protocol SDK. Upstream
 moved from the archived `stencil-hq/tern-sdk` to
 [`sdk/`](https://github.com/stencil-hq/tern/tree/main/sdk) of

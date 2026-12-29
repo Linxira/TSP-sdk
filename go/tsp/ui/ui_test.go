@@ -27,6 +27,32 @@ func TestToastSendsActionAndLabel(t *testing.T) {
 	}
 }
 
+func TestExpandedTimeAndZetaProps(t *testing.T) {
+	if got, want := props(t, ui.Elapsed{Age: -5000, Since: new(1700000000000.0)}), `{"age":-5000,"since":1700000000000}`; got != want {
+		t.Errorf("elapsed\n got %s\nwant %s", got, want)
+	}
+	if got, want := props(t, ui.Section{Took: new(1250.0)}), `{"took":1250}`; got != want {
+		t.Errorf("section took: %s", got)
+	}
+	tool := ui.Tool{
+		Changes: &ui.LineChanges{Added: 2, Removed: 1},
+		At:      new(123.0),
+		Command: "ls",
+		Lang:    "bash",
+	}
+	if got, want := props(t, tool), `{"at":123,"changes":{"added":2,"removed":1},"command":"ls","lang":"bash"}`; got != want {
+		t.Errorf("tool\n got %s\nwant %s", got, want)
+	}
+	card := ui.Card{
+		Common:    ui.Common{JobID: "job-1", Description: "Build", Artifact: "log.txt", Project: "zeta", Expanded: new(true)},
+		Kind:      "paste",
+		Expansion: "full text",
+	}
+	if got, want := props(t, card), `{"artifact":"log.txt","description":"Build","expanded":true,"expansion":"full text","jobId":"job-1","kind":"paste","project":"zeta"}`; got != want {
+		t.Errorf("card\n got %s\nwant %s", got, want)
+	}
+}
+
 func TestZeroPropsStayAbsent(t *testing.T) {
 	for name, e := range map[string]tsp.Element{
 		"card": ui.Card{}, "text": ui.Text{}, "progress": ui.Progress{}, "editor": ui.Editor{},

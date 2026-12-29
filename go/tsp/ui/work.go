@@ -30,6 +30,14 @@ type Tool struct {
 	Took *float64 `json:"took,omitzero"`
 	// Intent is the head's tooltip.
 	Intent string `json:"intent,omitzero"`
+	// Lang is the command grammar (bash, python, js).
+	Lang string `json:"lang,omitzero"`
+	// Command is the raw command line Copy copies.
+	Command string `json:"command,omitzero"`
+	// Changes is the verified line delta, absent when unknown.
+	Changes *LineChanges `json:"changes,omitzero"`
+	// At is when the call began, epoch ms, for a live rebuilt timer.
+	At *float64 `json:"at,omitzero"`
 	// Frame is card (default) or inline.
 	Frame ToolFrame `json:"frame,omitzero"`
 	// Collapsible lets the head toggle the body.
@@ -126,6 +134,12 @@ const (
 // ToolFrame is a tool's frame.
 type ToolFrame string
 
+// LineChanges is a tool's verified added/removed line counts.
+type LineChanges struct {
+	Added   int `json:"added"`
+	Removed int `json:"removed"`
+}
+
 // Tool frames.
 const (
 	FrameCard   ToolFrame = "card"
@@ -164,6 +178,10 @@ type Agent struct {
 	Collapsible bool `json:"collapsible,omitzero"`
 	// Collapsed is the initial collapse state.
 	Collapsed *bool `json:"collapsed,omitzero"`
+	// Open unfolds the row inline as a thread.
+	Open bool `json:"open,omitzero"`
+	// Reveal bumps to scroll the row into view and focus it.
+	Reveal *int `json:"reveal,omitzero"`
 	// Children are nested under the row.
 	Children []tsp.Element `json:"-"`
 }
